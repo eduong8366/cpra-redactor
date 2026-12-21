@@ -67,7 +67,7 @@ Each milestone ends with a working demo.
 - `tools/Redactor.SyntheticData`: ten QuestPDF templates with Bogus and curated fake data (fictional city, 555-01xx phones, `example` domains, Luhn and ABA-valid numbers). Commands: `generate` (default), `verify`, `show <id>`. Each template labels values as it writes them; the generator reads every PDF back with `PdfPigExtractor` and locates the labels in that canonical text. A value that is not found fails generation; a collision redraws that one document (at most 5 times; none were needed with seed 42).
 - `data/synthetic`: 100 PDFs, 70 dev / 30 test stratified by template, 1,551 labels (983 redact, 568 release), `manifest.json` with per-file hashes and a dataset hash. Byte-identical for the same seed (Lato only, system fonts off, fixed metadata dates).
 - Findings: reading order held on tables, the two-column form and address blocks (no segmenter change needed). A page-spanning value is interrupted by the footer and next header, so labels have `segments`. Narrow table cells break long emails mid-word (`word-break`, 24 labels).
-- Tests: 29 in `Redactor.SyntheticData.Tests` (locator rules, split, reproducibility, values well-formed, the committed dataset verifies and regenerates to the same hash).
+- Tests: 29 in `Redactor.SyntheticData.Tests` (locator rules, split, reproducibility, values well-formed, the committed dataset verifies and regenerates to the same hash). The regeneration test passes on the Linux CI runner too, so the files are identical across operating systems.
 - Browser check of the S4 pdf.js page view, carried over from S4: headless Edge (puppeteer-core, run from a scratch folder) signed in as Staff, uploaded `dev-010.pdf`, waited for processing and rendered pages 1 and 3 with no console errors or failed requests. The API log held ids and counts only.
 
 ## S6 – next
@@ -93,6 +93,5 @@ Each milestone ends with a working demo.
 - When a Content-Security-Policy is added (S12), allow `worker-src 'self'` for `/pdfjs/pdf.worker.min.mjs`.
 - PdfPig reading order held on every S5 layout (tables, a two-column form, address blocks). It is still untested on multi-column flowing text and on PDFs from other producers (Word, OCR), since all synthetic files come from QuestPDF.
 - Deleting a request is not possible, so documents never orphan; if request deletion is added, decide what happens to their documents (the FK is `Restrict`).
-- The dataset regeneration test compares hashes with files generated on Windows. If QuestPDF output differs on Linux, CI will show it; then keep the test only where the files were made, and rely on `verify` elsewhere.
 - Changing a template rewrites all 100 PDFs (about 4.6 MB). Regenerate only when a template or the extractor changes, and record the new dataset hash in eval reports.
 - The local development database has one browser-check request with a synthetic upload (it purges after 7 days).
