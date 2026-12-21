@@ -98,7 +98,12 @@ public sealed class RecordsRequest
         return changed;
     }
 
-    private static string Validate(string? description, DateOnly receivedDate, RequestStatus status, DateOnly today)
+    /// <summary>Returns the field errors for the given input; empty when it is valid.</summary>
+    public static IReadOnlyDictionary<string, string[]> ValidateFields(
+        string? description,
+        DateOnly receivedDate,
+        RequestStatus status,
+        DateOnly today)
     {
         var errors = new Dictionary<string, string[]>();
         var clean = description?.Trim() ?? string.Empty;
@@ -126,11 +131,17 @@ public sealed class RecordsRequest
             errors[nameof(Status)] = ["Choose a valid status."];
         }
 
+        return errors;
+    }
+
+    private static string Validate(string? description, DateOnly receivedDate, RequestStatus status, DateOnly today)
+    {
+        var errors = ValidateFields(description, receivedDate, status, today);
         if (errors.Count > 0)
         {
             throw new DomainValidationException(errors);
         }
 
-        return clean;
+        return description!.Trim();
     }
 }
