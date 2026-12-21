@@ -33,7 +33,7 @@ Checked in the request, before anything is stored, in this order: empty; over th
 
 ## Consequences
 - Detectors and the LLM pipeline (S6, S10) can rely on simple, documented separators and on every non-separator character mapping to a letter box.
-- Reading order is PdfPig's. Multi-column layouts and tables may come out in an unexpected order; the synthetic dataset (S5) includes tables and checks that every label is found in the extracted text, which will show whether a different segmenter is needed.
+- Reading order is PdfPig's. The synthetic dataset (S5, [ADR 0007](0007-synthetic-dataset-and-gold-labels.md)) found every label on its tables, two-column form and multi-line addresses, so no other segmenter is needed for now. Multi-column flowing text is still untested. A value that crosses a page is interrupted by the running footer and header, so it is not one contiguous range.
 - Deleting a document is one `DELETE`: pages, words, text and jobs cascade. The audit log keeps that the document existed (hash, size, page count), never its name or text.
 - The file name can contain personal information, so it is not written to the audit log.
 - Kestrel enforces a request size limit just above the cap, so a far larger upload gets 413 before it is read. `TestServer` does not enforce that limit; the integration test accepts 400 from the multipart limit instead, and the 413 was checked against Kestrel by hand.

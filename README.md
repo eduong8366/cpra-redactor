@@ -99,3 +99,14 @@ Staff upload PDFs to a request. Each upload is checked before anything is stored
 | Text layer | Refused if no page has text (a scan), or if any page has images but no text (a scanned page inside a text PDF). Blank pages are fine |
 
 An accepted file is stored and a job is queued in the database. A background worker extracts the text with PdfPig into the **canonical text** (words in reading order, `' '` between words, `'\n'` at line ends, `'\f'` between pages) and stores every word's and letter's position. The document page shows that text page by page, which is also the accessible view, and the page images rendered with pdf.js. Failed processing can be retried; documents and everything derived from them are deleted 7 days after upload. See [ADR 0006](docs/adr/0006-canonical-text-and-document-processing.md).
+
+## Synthetic dataset
+`data/synthetic` holds 100 generated PDFs (70 `dev`, 30 held-out `test`) from ten templates (incident report, code-enforcement complaint, email thread, HR memo, permit application, 311 request, meeting minutes, medical-accommodation letter, invoice, multi-page case file) and 1,551 labels: 983 values to redact and 568 look-alikes to release, such as officials acting in their role, department phone numbers, and case numbers shaped like SSNs. Every name, number and address is made up.
+
+```bash
+dotnet run --project tools/Redactor.SyntheticData -- --count 100 --seed 42   # regenerate (byte-identical for the same seed)
+dotnet run --project tools/Redactor.SyntheticData -- verify                  # re-extract every PDF and check every label
+dotnet run --project tools/Redactor.SyntheticData -- show dev-010            # a document's extracted text with its labels marked
+```
+
+Labels are offsets into the text the application's own extractor produces. Generation fails if any value cannot be found there. Values that wrap across lines, break inside a table cell or continue on the next page are tagged, so the evaluation can report them separately. See the [labeling guide](docs/labeling-guide.md) and [ADR 0007](docs/adr/0007-synthetic-dataset-and-gold-labels.md).

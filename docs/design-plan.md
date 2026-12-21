@@ -196,7 +196,7 @@ Each milestone ends with a working demo and an update to [roadmap.md](roadmap.md
 *Demo:* upload a PDF and see its pages and extracted text; a scanned PDF is rejected with a clear message.
 
 **S5 – Synthetic dataset.** `tools/Redactor.SyntheticData` with about 10 templates: incident report, code-enforcement complaint, email thread, HR memo, permit application, 311 complaint, meeting minutes, medical-accommodation letter, invoice and multi-page case file.
-- Fixed random seed. Labels go in `labels.jsonl` (document, category, text, occurrence, page).
+- Fixed random seed; the same seed gives byte-identical files. Labels go in `labels.jsonl` (document, category, sensitive, text, occurrence, offsets and segments in the canonical text, pages, hard-case tags), with a `manifest.json` holding per-file hashes and a dataset hash. See the [labeling guide](labeling-guide.md) and [ADR 0007](adr/0007-synthetic-dataset-and-gold-labels.md).
 - Hard cases are included on purpose:
   - line-wrapped and page-spanning addresses
   - hyphenated names, and names that are also common words
@@ -210,7 +210,7 @@ Each milestone ends with a working demo and an update to [roadmap.md](roadmap.md
 **S6 – Rule detection and evaluation harness v0.**
 - Detectors: SSN (with area/group/serial validity), NANP phone, email, credit card (Luhn), California driver's license, date of birth (keyword context), bank account and routing numbers (ABA checksum), and a few more.
 - The `SpanLocator`, `RegionBuilder` and merge/dedupe steps.
-- `tools/Redactor.Eval`: item-level recall, precision and F2 per category, character-level leak rate, and a list of missed items. Reports are written as Markdown and JSON, with the git SHA, configuration and dataset hash.
+- `tools/Redactor.Eval`: item-level recall, precision and F2 per category and per hard-case tag, character-level leak rate, false positives on the labeled look-alikes (`sensitive: false`), and a list of missed items. Reports are written as Markdown and JSON, with the git SHA, configuration and dataset hash.
 
 *Demo:* an uploaded document shows rule suggestions; `docs/eval/rules-only-dev.md` records the **rules-only baseline**.
 
@@ -299,7 +299,7 @@ Each milestone ends with a working demo and an update to [roadmap.md](roadmap.md
 - **Domain:** deadline calculator (table-driven), workflow state machine (illegal transitions rejected, approval reset on edit), audit hash chain.
 - **Detection:**
   - Positive and negative cases for each detector: valid and invalid SSN ranges, Luhn failures, look-alike case numbers.
-  - `SpanLocator`: duplicates, hyphenation, line and page spans, fuzzy matches, unlocatable spans.
+  - `SpanLocator`: duplicates, hyphenation, line and page spans (a page-spanning value is interrupted by the running footer and header, ADR 0007), words broken inside narrow table cells, fuzzy matches, unlocatable spans.
   - `RegionBuilder` geometry against known fixtures.
   - LLM response handling with the Fake provider: malformed JSON, schema violations, hallucinated text that is not in the chunk, timeouts, 429 with `Retry-After`, and a partial chunk failure that sets the AI-incomplete flag.
 - **API integration** (WebApplicationFactory plus Testcontainers SQL Server):
@@ -319,7 +319,7 @@ Each milestone ends with a working demo and an update to [roadmap.md](roadmap.md
   - The same checks run **in production** at export time and gate the download.
 - **Evaluation harness** (`tools/Redactor.Eval`):
   - It runs the real `Redactor.Detection` pipeline in-process, not over HTTP.
-  - A gold item counts as detected if the suggestion regions cover at least 90% of its characters.
+  - A gold item counts as detected if the suggestion regions cover at least 90% of its characters (the characters in its `segments`).
   - Reports: item recall (the primary metric), precision, F2, per-category tables, character-level leak rate, unlocatable count, tokens and cost, and lists of missed items.
   - Modes: `--rules-only`, `--rules+llm`, `--runs 3`, `--split dev|test`. Output goes to `docs/eval/` with run metadata.
   - `eval.yml` runs rules-only on every pull request (cheap; it fails if recall regresses) and the LLM mode by manual dispatch.
