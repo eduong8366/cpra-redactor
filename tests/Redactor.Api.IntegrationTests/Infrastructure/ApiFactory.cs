@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Redactor.Application.Common;
 using Redactor.Domain.Security;
 using Redactor.Infrastructure.Identity;
 
@@ -14,6 +16,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Test-only credentials for a throwaway database.
     public const string StaffPassword = "Test-Staff-Password-1";
     public const string SupervisorPassword = "Test-Supervisor-Password-1";
+
+    /// <summary>
+    /// The agency date the API sees: a Wednesday in January 2027, so tests cover the business-day rule and
+    /// the Martin Luther King Jr. Day holiday with fixed expectations.
+    /// </summary>
+    public static readonly DateOnly Today = new(2027, 1, 20);
 
     private string? _connectionString;
 
@@ -51,6 +59,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("DemoUsers:StaffPassword", StaffPassword);
         builder.UseSetting("DemoUsers:SupervisorPassword", SupervisorPassword);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "100000");
+
+        builder.ConfigureTestServices(services => services.AddSingleton<IAgencyClock>(new FixedDateClock(Today)));
     }
 
     /// <summary>A client with its own cookie jar that behaves like the SPA (sends X-XSRF-TOKEN).</summary>
@@ -91,6 +101,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         command.CommandText = sql;
         return await command.ExecuteNonQueryAsync();
     }
+}
+
+/// <summary>A fixed agency date with the real UTC time, so cookies and lockouts behave normally.</summary>
+internal sealed class FixedDateClock(DateOnly today) : IAgencyClock
+{
+    public DateTime UtcNow => DateTime.UtcNow;
+
+    public DateOnly Today => today;
 }
 
 [CollectionDefinition(Name)]

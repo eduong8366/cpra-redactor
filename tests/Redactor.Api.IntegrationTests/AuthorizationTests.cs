@@ -3,7 +3,7 @@ using Redactor.Api.IntegrationTests.Infrastructure;
 
 namespace Redactor.Api.IntegrationTests;
 
-/// <summary>Who can call what. Grows as endpoints are added (approve and export are Supervisor-only in S9).</summary>
+/// <summary>Who can call what. Grows as endpoints are added (extensions and holiday changes are Supervisor-only; approve and export join them in S9).</summary>
 [Collection(ApiTestGroup.Name)]
 public sealed class AuthorizationTests(ApiFactory factory)
 {
@@ -13,6 +13,13 @@ public sealed class AuthorizationTests(ApiFactory factory)
         { "GET", "/api/v1/requests/1" },
         { "POST", "/api/v1/requests" },
         { "PUT", "/api/v1/requests/1" },
+        { "GET", "/api/v1/requests/1/deadline-preview" },
+        { "POST", "/api/v1/requests/1/extension" },
+        { "GET", "/api/v1/deadlines/preview?receivedDate=2027-01-15" },
+        { "GET", "/api/v1/deadlines/rules" },
+        { "GET", "/api/v1/deadlines/holidays?year=2027" },
+        { "POST", "/api/v1/deadlines/holidays" },
+        { "DELETE", "/api/v1/deadlines/holidays/2027-01-18" },
         { "GET", "/api/v1/audit" },
         { "GET", "/api/v1/audit/verify-chain" },
         { "POST", "/api/v1/auth/logout" },
