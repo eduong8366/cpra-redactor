@@ -1,0 +1,121 @@
+<p class="back-link"><a routerLink="/requests">Back to records requests</a></p>
+
+@if (loadError(); as message) {
+  <h1>Request not available</h1>
+  <p class="callout callout--error" role="alert">{{ message }}</p>
+} @else {
+  @if (isEdit()) {
+    @if (request(); as r) {
+      <h1>Request {{ r.requestNumber }}</h1>
+      <dl class="meta">
+        <div>
+          <dt>Created by</dt>
+          <dd>{{ r.createdByUserName ?? 'Unknown user' }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{{ r.createdAtUtc | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Last changed</dt>
+          <dd>{{ r.updatedAtUtc | date: 'medium' }}</dd>
+        </div>
+      </dl>
+    } @else {
+      <h1>Request</h1>
+      <p role="status">Loading request…</p>
+    }
+  } @else {
+    <h1>New records request</h1>
+    <p>
+      Describe the records the requester asked for. The request number is assigned when you save.
+      Response deadlines are added in a later version.
+    </p>
+  }
+
+  <p class="confirmation" role="status" aria-live="polite">{{ saved() }}</p>
+
+  <app-error-summary [items]="errors()" />
+
+  @if (conflict()) {
+    <p>
+      <button type="button" class="button button--secondary" (click)="reloadLatest()">
+        Load the latest version
+      </button>
+    </p>
+  }
+
+  @if (!isEdit() || request()) {
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field" [class.field--error]="fieldError('description')">
+        <label for="description">Records requested</label>
+        <p id="description-hint" class="hint">
+          Summarize the request. Do not paste personal information about the requester.
+        </p>
+        @if (fieldError('description'); as message) {
+          <p id="description-error" class="field-error">
+            <span class="visually-hidden">Error:</span> {{ message }}
+          </p>
+        }
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="5"
+          [attr.aria-invalid]="fieldError('description') ? 'true' : null"
+          [attr.aria-describedby]="
+            'description-hint description-count' +
+            (fieldError('description') ? ' description-error' : '')
+          "
+        ></textarea>
+        <p id="description-count" class="hint">
+          {{ descriptionLength().length }} of {{ descriptionMax }} characters
+        </p>
+      </div>
+
+      <div class="field" [class.field--error]="fieldError('receivedDate')">
+        <label for="receivedDate">Date received</label>
+        @if (fieldError('receivedDate'); as message) {
+          <p id="receivedDate-error" class="field-error">
+            <span class="visually-hidden">Error:</span> {{ message }}
+          </p>
+        }
+        <input
+          id="receivedDate"
+          type="date"
+          formControlName="receivedDate"
+          [max]="today"
+          [attr.aria-invalid]="fieldError('receivedDate') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('receivedDate') ? 'receivedDate-error' : null"
+        />
+      </div>
+
+      @if (isEdit()) {
+        <div class="field" [class.field--error]="fieldError('status')">
+          <label for="status">Status</label>
+          @if (fieldError('status'); as message) {
+            <p id="status-error" class="field-error">
+              <span class="visually-hidden">Error:</span> {{ message }}
+            </p>
+          }
+          <select
+            id="status"
+            formControlName="status"
+            [attr.aria-invalid]="fieldError('status') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('status') ? 'status-error' : null"
+          >
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ statusLabel(s) }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="actions">
+        <button type="submit" class="button" [attr.aria-disabled]="busy() ? 'true' : null">
+          {{ busy() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create request' }}
+        </button>
+        <a routerLink="/requests">Cancel</a>
+      </div>
+    </form>
+  }
+}
