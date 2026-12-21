@@ -490,3 +490,7 @@ appsettings.*.local.json
 .env
 # Uploaded/exported documents in local dev storage
 .storage/
+
+# Local assistant notes (not part of the project)
+CLAUDE.md
+.claude/
