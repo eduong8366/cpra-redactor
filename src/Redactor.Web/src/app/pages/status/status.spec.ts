@@ -34,7 +34,9 @@ describe('Status page', () => {
 
   it('announces Unavailable when the API errors', async () => {
     const fixture = setup();
-    http.expectOne('/api/v1/ping').flush('down', { status: 503, statusText: 'Service Unavailable' });
+    http
+      .expectOne('/api/v1/ping')
+      .flush('down', { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     fixture.detectChanges();
 
