@@ -8,3 +8,4 @@ Each record captures one significant decision: the context, the choice and its c
 | [0002](0002-pdf-libraries-and-licensing.md) | PDF libraries and licensing (PdfPig + iText pdfSweep, AGPL) | Accepted |
 | [0003](0003-llm-abstraction.md) | Language-model abstraction and safeguards | Accepted |
 | [0004](0004-modular-monolith.md) | Modular monolith with the SPA served by the API | Accepted |
+| [0005](0005-cpra-deadline-rules.md) | CPRA deadline rules (§7922.535, AB 1821 business days) | Accepted |
