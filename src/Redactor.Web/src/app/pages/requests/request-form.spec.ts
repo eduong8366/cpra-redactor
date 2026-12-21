@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { computed, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import {
@@ -10,7 +10,14 @@ import {
   RequestDeadlinePreview,
 } from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
+import { RequestDocuments } from './request-documents';
 import { RequestForm } from './request-form';
+
+/** Stands in for the documents section, which has its own spec. */
+@Component({ selector: 'app-request-documents', template: '' })
+class RequestDocumentsStub {
+  readonly requestId = input.required<number>();
+}
 
 const deadline: RequestDeadline = {
   ruleCode: 'CPRA-AB1821',
@@ -82,6 +89,10 @@ describe('Request form', () => {
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { isSupervisor: computed(() => supervisor()) } },
       ],
+    });
+    TestBed.overrideComponent(RequestForm, {
+      remove: { imports: [RequestDocuments] },
+      add: { imports: [RequestDocumentsStub] },
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RequestForm);

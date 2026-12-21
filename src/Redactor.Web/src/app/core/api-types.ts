@@ -90,7 +90,7 @@ export interface AuditEvent {
   occurredAtUtc: string;
   actorUserId: string | null;
   actorUserName: string | null;
-  actorRole: Role | null;
+  actorRole: Role | 'System' | null;
   action: string;
   entityType: string;
   entityId: string | null;
@@ -107,4 +107,63 @@ export interface ChainVerification {
   firstInvalidId: number | null;
   reason: string | null;
   verifiedAtUtc: string;
+}
+
+export type DocumentStatus =
+  | 'Uploaded'
+  | 'Processing'
+  | 'ReadyForReview'
+  | 'InReview'
+  | 'Submitted'
+  | 'Approved'
+  | 'Returned'
+  | 'Exported'
+  | 'Failed';
+
+export interface DocumentSummary {
+  id: number;
+  requestId: number;
+  fileName: string;
+  sizeBytes: number;
+  pageCount: number;
+  status: DocumentStatus;
+  /** Why processing failed, in words the user can act on. */
+  failureReason: string | null;
+  aiIncomplete: boolean;
+  sha256: string;
+  uploadedByUserId: string;
+  uploadedByUserName: string | null;
+  uploadedAtUtc: string;
+  processedAtUtc: string | null;
+  /** The demo deletes the document after this time. */
+  purgeAfterUtc: string;
+}
+
+/** Coordinates are PDF points, origin at the bottom left, before rotation. */
+export interface DocumentPage {
+  pageNumber: number;
+  width: number;
+  height: number;
+  rotation: number;
+  charStart: number;
+  charEnd: number;
+}
+
+export interface DocumentWord {
+  pageNumber: number;
+  lineIndex: number;
+  charStart: number;
+  charEnd: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** The canonical text: words separated by ' ', lines by '\n', pages by '\f'. */
+export interface DocumentText {
+  documentId: number;
+  text: string;
+  pages: DocumentPage[];
+  words: DocumentWord[];
 }

@@ -1,0 +1,82 @@
+<section class="documents-panel" aria-labelledby="documents-heading">
+  <h2 id="documents-heading">Documents</h2>
+
+  <form class="form upload-form" (submit)="upload($event)" novalidate>
+    <div class="field" [class.field--error]="fileError()">
+      <label for="file">Upload a PDF</label>
+      <p id="file-hint" class="hint">
+        Text-based PDFs only, up to {{ maxSize }} and {{ maxPages }} pages. Scanned documents
+        without a text layer cannot be checked and are rejected. Use synthetic test documents only.
+      </p>
+      @if (fileError(); as message) {
+        <p id="file-error" class="field-error">
+          <span class="visually-hidden">Error:</span> {{ message }}
+        </p>
+      }
+      <input
+        #fileInput
+        id="file"
+        name="file"
+        type="file"
+        accept="application/pdf,.pdf"
+        [attr.aria-invalid]="fileError() ? 'true' : null"
+        [attr.aria-describedby]="'file-hint' + (fileError() ? ' file-error' : '')"
+      />
+    </div>
+    <button type="submit" class="button" [attr.aria-disabled]="uploading() ? 'true' : null">
+      {{ uploading() ? 'Uploading…' : 'Upload' }}
+    </button>
+  </form>
+
+  <p class="confirmation" role="status" aria-live="polite">{{ announcement() }}</p>
+
+  @if (loadError(); as message) {
+    <p class="callout callout--error" role="alert">{{ message }}</p>
+  } @else if (items(); as list) {
+    @if (list.length === 0) {
+      <p>No documents yet.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption class="visually-hidden">
+            Documents for this request, newest first
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Pages</th>
+              <th scope="col">Size</th>
+              <th scope="col">Status</th>
+              <th scope="col">Uploaded</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of list; track d.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/documents', d.id]">{{ d.fileName }}</a>
+                </td>
+                <td>{{ d.pageCount }}</td>
+                <td>{{ formatBytes(d.sizeBytes) }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge--busy]="isProcessing(d.status)"
+                    [class.badge--error]="d.status === 'Failed'"
+                    >{{ statusLabel(d.status) }}</span
+                  >
+                </td>
+                <td>
+                  {{ d.uploadedAtUtc | date: 'medium' }}
+                  <span class="hint">by {{ d.uploadedByUserName ?? 'unknown user' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <p role="status">Loading documents…</p>
+  }
+</section>
