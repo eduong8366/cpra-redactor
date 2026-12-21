@@ -44,8 +44,8 @@ Demo accounts:
 
 | Email | Role | Can |
 |---|---|---|
-| `staff@demo.test` | Staff | Create and edit records requests |
-| `supervisor@demo.test` | Supervisor | Everything Staff can, plus view the audit log and verify its hash chain |
+| `staff@demo.test` | Staff | Create and edit records requests, see deadlines and preview them |
+| `supervisor@demo.test` | Supervisor | Everything Staff can, plus extend a deadline, change the holiday calendar, and view the audit log and verify its hash chain |
 
 For front-end development with live reload, run the API as above and start `npm start` in `src/Redactor.Web`, then open http://localhost:4200 (API calls are proxied).
 
@@ -69,3 +69,18 @@ API integration tests create a throwaway database for each test fixture. They us
 
 ## License
 [AGPL-3.0](LICENSE). The redaction engine (iText pdfSweep) is AGPL-licensed; see [ADR 0002](docs/adr/0002-pdf-libraries-and-licensing.md).
+
+## Response deadlines
+Each request stores its determination deadline under Gov. Code §7922.535, calculated from the date received by the rule in force on that date. See [ADR 0005](docs/adr/0005-cpra-deadline-rules.md) for the sources and the counting rules.
+
+| Received | Rule | Period | Extension |
+|---|---|---|---|
+| Before 2027-01-01 | `CPRA-CALENDAR` | 10 calendar days; a deadline on a weekend or holiday moves to the next business day | up to 14 more days |
+| From 2027-01-01 | `CPRA-AB1821` | 10 business days (AB 1821) | up to 14 more business days |
+
+- The holiday calendar starts with California state office closures and can be changed by a Supervisor (`/api/v1/deadlines/holidays`).
+- `GET /api/v1/deadlines/preview?receivedDate=…` shows the deadline a date would get and the holidays it skips. The new-request form uses it.
+- A Supervisor can grant one extension per request, with one of the unusual circumstances in §7922.535(c), up to the original deadline.
+- The request list can be filtered to requests due within three days or overdue, and shows the time left as text.
+
+The AB 1821 rule is based on two law-firm summaries; the chaptered text still has to be checked (ADR 0005).

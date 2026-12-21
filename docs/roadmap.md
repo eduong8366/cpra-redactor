@@ -7,8 +7,8 @@ Each milestone ends with a working demo.
 |---|---|---|
 | S1 | Scaffold: solution, Angular shell, CI, ADRs | ✅ Done |
 | S2 | Data model, auth and roles, audit log, request CRUD | ✅ Done |
-| S3 | CPRA deadline engine (verify statute first) | ⏭ Next |
-| S4 | Upload and text extraction with coordinates | |
+| S3 | CPRA deadline engine (verify statute first) | ✅ Done |
+| S4 | Upload and text extraction with coordinates | ⏭ Next |
 | S5 | Synthetic dataset generator and labels | |
 | S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | |
 | S7 | Review screen | |
@@ -40,16 +40,27 @@ Each milestone ends with a working demo.
 - Tests: 27 domain, 49 API integration (role matrix, antiforgery, lockout, concurrency, concurrent audit appends, trigger, tamper detection, every mutating endpoint audited), 41 Vitest.
 - Microsoft packages moved to 10.0.16 (10.0.12 Identity packages have security advisories).
 
-## S3 – next
+## S3 – done
 - Branch `s03-deadlines`.
-- Verify Gov. Code §7922.535 and AB 1821 on leginfo; record the findings in an ADR before seeding any rule.
-- `DeadlineRule` and `Holiday` tables, pure `DeadlineCalculator` with table-driven tests, due dates stored on `RecordsRequest` (add `DeadlineRuleId`, `DeterminationDueDate`, `ExtendedDueDate`, `ExtensionReason`).
-- `POST /requests/{id}/extension`, `GET /requests/{id}/deadline-preview`, a "due soon" filter on the list, and a days-remaining badge in the UI (text, not color alone).
+- [ADR 0005](adr/0005-cpra-deadline-rules.md): leginfo and LegiScan refuse automated requests (HTTP 403), so AB 1821 was checked against two law-firm alerts (Liebert Cassidy Whitmore, Nov 5 2026; Best Best & Krieger, Dec 15 2026). They agree: 10 business days to determine, extension up to 14 business days, signed Sept 30 2026, effective Jan 1 2027.
+- Pure `DeadlineCalculator` and `BusinessCalendar` in Domain; effective-dated `DeadlineRules` (`CPRA-CALENDAR` from 2000, `CPRA-AB1821` from 2027) added by migration; `Holidays` seeded on startup from a CalHR-style default list (Sunday holidays observed Monday), one year at a time so agency edits survive.
+- `RecordsRequest` stores `DeadlineRuleId`, `DeterminationDueDate`, `ExtendedDueDate`, `ExtensionReason`, `ExtendedOn` and `DueDate`. Migration `DeadlineEngine` backfills existing rows (weekends only, since holidays are seeded after it runs); checked on a scratch database.
+- API: `POST /requests/{id}/extension` (Supervisor, audited, once, on or before the original deadline), `GET /requests/{id}/deadline-preview`, `GET /deadlines/preview`, `GET /deadlines/rules`, holiday list/add/remove (changes Supervisor only, audited), `deadline=DueSoon|Overdue` on the request list (sorted by due date).
+- SPA: deadline badges with text ("Due in 2 days", "Overdue by 3 days"), a Due column and deadline filter on the list, a live-region deadline preview on the new-request form, and a deadline panel with the extension form for Supervisors.
+- Tests: 71 domain (table-driven: weekends, holidays, year boundaries, the rule changeover, extensions), 76 API integration (the agency date is fixed at Wed 2027-01-20), 59 Vitest.
+
+## S4 – next
+- Branch `s04-upload-extraction`.
+- Upload validation; `IDocumentStore` (filesystem in development, Blob in production); job queue worker; PdfPig extraction into the canonical text and word/letter model; persistence; an accessible text view; pdf.js page rendering.
+- Demo: upload a PDF and see its pages and extracted text; a scanned PDF is rejected with a clear message.
 
 ## Open issues
-- Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers in CI, so the first CI run of S2 is the first time they run against the container image (`mssql/server:2022-latest`). Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. Merge `s02-auth-audit` to `main` once CI passes.
-- The CPRA deadline rule may have changed to business days (AB 1821, reported Nov 2026). Verify it in S3.
+- Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2 was merged in PR #1; merge `s03-deadlines` to `main` once CI passes.
+- AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
+- Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
+- There is no UI for the holiday calendar yet (API only). Add a small Supervisor page, possibly with S8.
+- The default holiday list is a demo default (CalHR closures). Gov. Code §6700 lists more holidays, and cities and counties set their own.
 - `EnableRetryOnFailure` is off: the explicit transactions in the audit log and request service must first be wrapped in an execution strategy. Needed for Azure SQL (S12).
 - The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Consider in S9 or S12.
 - S12: add forwarded-headers handling for App Service so HTTPS detection and per-address rate limiting see the client, not the proxy.
