@@ -1,13 +1,23 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-home',
+  imports: [RouterLink],
   template: `
     <h1>CPRA Redaction Assistant</h1>
     <p>
       Staff upload a document responsive to a California Public Records Act request. The assistant
       flags likely sensitive items; a staff member accepts or rejects each one, a supervisor
       approves, and the exported copy has the accepted items permanently removed.
+    </p>
+    <p>
+      @if (auth.isAuthenticated()) {
+        <a class="button" routerLink="/requests">Go to records requests</a>
+      } @else {
+        <a class="button" routerLink="/login">Sign in</a>
+      }
     </p>
     <h2>How decisions are made</h2>
     <ul>
@@ -22,4 +32,6 @@ import { Component } from '@angular/core';
     </ul>
   `,
 })
-export class Home {}
+export class Home {
+  protected readonly auth = inject(AuthService);
+}

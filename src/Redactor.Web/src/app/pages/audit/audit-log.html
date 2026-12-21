@@ -1,0 +1,145 @@
+<h1>Audit log</h1>
+<p>
+  Every sign-in and every change is recorded here. Events cannot be edited or deleted, and each one
+  is linked to the one before it by a cryptographic hash, so any tampering can be detected.
+</p>
+
+<section class="verify" aria-labelledby="verify-heading">
+  <h2 id="verify-heading">Check the log's integrity</h2>
+  <button
+    type="button"
+    class="button"
+    (click)="verify()"
+    [attr.aria-disabled]="verifyState() === 'running' ? 'true' : null"
+  >
+    {{ verifyState() === 'running' ? 'Verifying…' : 'Verify audit chain' }}
+  </button>
+
+  <div class="verify__result" role="status" aria-live="polite">
+    @switch (verifyState()) {
+      @case ('running') {
+        <p>Verifying every event…</p>
+      }
+      @case ('error') {
+        <p class="callout callout--error">
+          <span aria-hidden="true">✖ </span>The check could not run: {{ verifyError() }}.
+        </p>
+      }
+      @case ('done') {
+        @if (verification(); as v) {
+          @if (v.isValid) {
+            <p class="callout callout--success">
+              <span aria-hidden="true">✔ </span><strong>Chain intact.</strong> All
+              {{ v.checkedCount }} events verified at {{ v.verifiedAtUtc | date: 'medium' }}.
+            </p>
+          } @else {
+            <p class="callout callout--error">
+              <span aria-hidden="true">✖ </span
+              ><strong>Chain broken at event {{ v.firstInvalidId }}.</strong> {{ v.reason }} Events
+              before it ({{ v.checkedCount - 1 }}) verified.
+            </p>
+          }
+        }
+      }
+    }
+  </div>
+</section>
+
+<section aria-labelledby="events-heading">
+  <h2 id="events-heading">Events</h2>
+
+  <form class="filters filters--grid" [formGroup]="form" (ngSubmit)="applyFilters()">
+    <div class="field">
+      <label for="filter-request">Request ID</label>
+      <input id="filter-request" type="text" inputmode="numeric" formControlName="requestId" />
+    </div>
+    <div class="field">
+      <label for="filter-from">From</label>
+      <input id="filter-from" type="date" formControlName="from" />
+    </div>
+    <div class="field">
+      <label for="filter-to">To</label>
+      <input id="filter-to" type="date" formControlName="to" />
+    </div>
+    <div class="actions">
+      <button type="submit" class="button button--secondary">Apply filters</button>
+      <button type="button" class="button button--link" (click)="clearFilters()">Clear</button>
+    </div>
+  </form>
+
+  <p class="result-summary" role="status" aria-live="polite">{{ summary() }}</p>
+
+  @if (state() === 'error') {
+    <button type="button" class="button button--secondary" (click)="load()">Try again</button>
+  }
+
+  @if (result(); as r) {
+    @if (r.items.length > 0) {
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="audit-caption">
+        <table class="data-table" [attr.aria-busy]="state() === 'loading'">
+          <caption id="audit-caption" class="visually-hidden">
+            Audit events, newest first
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">When</th>
+              <th scope="col">Who</th>
+              <th scope="col">Action</th>
+              <th scope="col">Item</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of r.items; track e.id) {
+              <tr>
+                <td>{{ e.id }}</td>
+                <td>{{ e.occurredAtUtc | date: 'medium' }}</td>
+                <td>
+                  {{ e.actorUserName ?? (e.actorUserId ? 'Deleted user' : 'Anonymous') }}
+                  @if (e.actorRole) {
+                    <span class="role">({{ e.actorRole }})</span>
+                  }
+                </td>
+                <td>
+                  {{ actionLabel(e.action) }}
+                  <code class="action-code">{{ e.action }}</code>
+                </td>
+                <td>
+                  @if (e.requestId !== null) {
+                    <a [routerLink]="['/requests', e.requestId]">Request {{ e.requestId }}</a>
+                  } @else {
+                    {{ e.entityType }}
+                  }
+                </td>
+                <td class="details">{{ details(e.detailsJson) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pageCount() > 1) {
+        <nav class="pagination" aria-label="Pagination">
+          <button
+            type="button"
+            class="button button--secondary"
+            [disabled]="r.page <= 1"
+            (click)="goToPage(r.page - 1)"
+          >
+            Newer events
+          </button>
+          <span>Page {{ r.page }} of {{ pageCount() }}</span>
+          <button
+            type="button"
+            class="button button--secondary"
+            [disabled]="r.page >= pageCount()"
+            (click)="goToPage(r.page + 1)"
+          >
+            Older events
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

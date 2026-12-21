@@ -1,0 +1,23 @@
+.verify {
+  margin-bottom: 2rem;
+
+  &__result {
+    margin-top: 0.75rem;
+  }
+}
+
+.role {
+  color: var(--color-muted);
+}
+
+.action-code {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.details {
+  font-size: 0.875rem;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}

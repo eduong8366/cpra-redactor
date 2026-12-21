@@ -1,0 +1,52 @@
+<h1>Sign in</h1>
+
+@if (sessionExpired()) {
+  <p class="callout">Your session has ended. Sign in again to continue where you left off.</p>
+}
+
+<app-error-summary [items]="errors()" />
+
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field" [class.field--error]="fieldError('email')">
+    <label for="email">Email address</label>
+    @if (fieldError('email'); as message) {
+      <p id="email-error" class="field-error">
+        <span class="visually-hidden">Error:</span> {{ message }}
+      </p>
+    }
+    <input
+      id="email"
+      type="email"
+      formControlName="email"
+      autocomplete="username"
+      spellcheck="false"
+      [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+      [attr.aria-describedby]="fieldError('email') ? 'email-error' : null"
+    />
+  </div>
+
+  <div class="field" [class.field--error]="fieldError('password')">
+    <label for="password">Password</label>
+    @if (fieldError('password'); as message) {
+      <p id="password-error" class="field-error">
+        <span class="visually-hidden">Error:</span> {{ message }}
+      </p>
+    }
+    <input
+      id="password"
+      type="password"
+      formControlName="password"
+      autocomplete="current-password"
+      [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+      [attr.aria-describedby]="fieldError('password') ? 'password-error' : null"
+    />
+  </div>
+
+  <button type="submit" class="button" [attr.aria-disabled]="busy() ? 'true' : null">
+    {{ busy() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>
+
+<p class="hint">
+  Demo accounts (Staff and Supervisor) are described in the project README. Use synthetic data only.
+</p>

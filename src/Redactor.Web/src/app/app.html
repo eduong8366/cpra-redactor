@@ -14,6 +14,20 @@
             >Home</a
           >
         </li>
+        @if (auth.isAuthenticated()) {
+          <li>
+            <a routerLink="/requests" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+              >Requests</a
+            >
+          </li>
+        }
+        @if (auth.isSupervisor()) {
+          <li>
+            <a routerLink="/audit" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+              >Audit log</a
+            >
+          </li>
+        }
         <li>
           <a routerLink="/status" routerLinkActive="is-active" ariaCurrentWhenActive="page"
             >System status</a
@@ -21,6 +35,19 @@
         </li>
       </ul>
     </nav>
+    <div class="account">
+      @if (auth.user(); as user) {
+        @if (user.isAuthenticated) {
+          <span class="account__name">
+            <span class="visually-hidden">Signed in as </span>{{ user.userName }}
+            <span class="account__role">({{ user.roles.join(', ') }})</span>
+          </span>
+          <button type="button" class="account__button" (click)="signOut()">Sign out</button>
+        } @else {
+          <a routerLink="/login" class="account__link">Sign in</a>
+        }
+      }
+    </div>
   </div>
 </header>
 
