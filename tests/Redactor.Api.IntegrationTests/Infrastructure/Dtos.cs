@@ -64,3 +64,31 @@ public sealed record AuditEventResponse(
     string Hash);
 
 public sealed record ChainResponse(bool IsValid, long CheckedCount, long? FirstInvalidId, string? Reason);
+
+public sealed record DocumentResponse(
+    int Id,
+    int RequestId,
+    string FileName,
+    long SizeBytes,
+    int PageCount,
+    string Status,
+    string? FailureReason,
+    bool AiIncomplete,
+    string Sha256,
+    string UploadedByUserId,
+    string? UploadedByUserName,
+    DateTime UploadedAtUtc,
+    DateTime? ProcessedAtUtc,
+    DateTime PurgeAfterUtc);
+
+public sealed record DocumentTextResponse(
+    int DocumentId,
+    string Text,
+    IReadOnlyList<DocumentPageResponse> Pages,
+    IReadOnlyList<DocumentWordResponse> Words);
+
+public sealed record DocumentPageResponse(int PageNumber, double Width, double Height, int Rotation, int CharStart, int CharEnd);
+
+public sealed record DocumentWordResponse(int PageNumber, int LineIndex, int CharStart, int CharEnd, double X0, double Y0, double X1, double Y1);
+
+public sealed record ValidationProblemResponse(string Title, int Status, Dictionary<string, string[]> Errors);

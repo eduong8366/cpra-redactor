@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Redactor.Domain.Audit;
 using Redactor.Domain.Deadlines;
+using Redactor.Domain.Documents;
 using Redactor.Domain.Requests;
 
 namespace Redactor.Infrastructure.Persistence;
@@ -19,6 +20,16 @@ public sealed class RedactorDbContext(DbContextOptions<RedactorDbContext> option
     public DbSet<DeadlineRule> DeadlineRules => Set<DeadlineRule>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
+
+    public DbSet<Document> Documents => Set<Document>();
+
+    public DbSet<DocumentText> DocumentTexts => Set<DocumentText>();
+
+    public DbSet<DocumentPage> DocumentPages => Set<DocumentPage>();
+
+    public DbSet<DocumentWord> DocumentWords => Set<DocumentWord>();
+
+    public DbSet<ProcessingJob> ProcessingJobs => Set<ProcessingJob>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

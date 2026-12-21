@@ -23,9 +23,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// </summary>
     public static readonly DateOnly Today = new(2027, 1, 20);
 
+    /// <summary>The upload cap in tests: small, so size checks need no large buffers.</summary>
+    public const long MaxFileBytes = 1024 * 1024;
+
     private string? _connectionString;
 
     public string ConnectionString => _connectionString ?? throw new InvalidOperationException("The fixture is not initialized.");
+
+    /// <summary>Where this fixture's document store keeps files.</summary>
+    public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "redactor-tests-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>False for fixtures that run queued jobs by hand.</summary>
+    protected virtual bool WorkerEnabled => true;
 
     protected virtual string DatabasePrefix => "RedactorTests";
 
@@ -45,6 +54,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             SqlConnection.ClearAllPools();
             await SqlServerInstance.DropDatabaseAsync(_connectionString);
         }
+
+        if (Directory.Exists(StorageRoot))
+        {
+            Directory.Delete(StorageRoot, recursive: true);
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -59,6 +73,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("DemoUsers:StaffPassword", StaffPassword);
         builder.UseSetting("DemoUsers:SupervisorPassword", SupervisorPassword);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "100000");
+        builder.UseSetting("Storage:Provider", "FileSystem");
+        builder.UseSetting("Storage:Root", StorageRoot);
+        builder.UseSetting("Documents:MaxFileBytes", MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("Processing:WorkerEnabled", WorkerEnabled ? "true" : "false");
+        builder.UseSetting("Processing:PollInterval", "00:00:00.250");
 
         builder.ConfigureTestServices(services => services.AddSingleton<IAgencyClock>(new FixedDateClock(Today)));
     }

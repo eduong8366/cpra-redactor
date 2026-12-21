@@ -26,4 +26,8 @@
     <ProjectReference Include="..\..\src\Redactor.Api\Redactor.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\TestPdfs.cs" Link="Shared\TestPdfs.cs" />
+  </ItemGroup>
+
 </Project>
