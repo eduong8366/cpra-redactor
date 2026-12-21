@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Redactor.Api/Redactor.Api.csproj" />
+    <Project Path="src/Redactor.Application/Redactor.Application.csproj" />
+    <Project Path="src/Redactor.Detection/Redactor.Detection.csproj" />
+    <Project Path="src/Redactor.Domain/Redactor.Domain.csproj" />
+    <Project Path="src/Redactor.Infrastructure/Redactor.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Redactor.Api.IntegrationTests/Redactor.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Redactor.Detection.Tests/Redactor.Detection.Tests.csproj" />
+    <Project Path="tests/Redactor.Domain.Tests/Redactor.Domain.Tests.csproj" />
+    <Project Path="tests/Redactor.Pdf.Tests/Redactor.Pdf.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Redactor.Eval/Redactor.Eval.csproj" />
+    <Project Path="tools/Redactor.SyntheticData/Redactor.SyntheticData.csproj" />
+  </Folder>
+</Solution>
