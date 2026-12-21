@@ -494,3 +494,6 @@ appsettings.*.local.json
 # Local assistant notes (not part of the project)
 CLAUDE.md
 .claude/
+
+# Project docs kept local only
+docs/
