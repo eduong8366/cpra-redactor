@@ -1,9 +1,9 @@
 # Roadmap
 
-v1 is complete when S13 is done; v2 (RAG citations) is optional and starts only after that.
-Each session ends with a working demo.
+Milestones from the [design and implementation plan](design-plan.md). v1 is complete when S13 is done; v2 (RAG citations) is optional and starts only after that.
+Each milestone ends with a working demo.
 
-| # | Session | Status |
+| # | Milestone | Status |
 |---|---|---|
 | S1 | Scaffold: solution, Angular shell, CI, ADRs | ✅ Done |
 | S2 | Data model, auth and roles, audit log, request CRUD | ⏭ Next |

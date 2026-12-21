@@ -4,7 +4,7 @@ A review tool for California Public Records Act (CPRA) responses. Staff upload a
 
 > **The software suggests; a person decides.** Nothing is redacted or released without human approval. Suggestions are not legal advice. This is a portfolio project that uses **synthetic data only**.
 
-**Status:** in development. See the [roadmap](docs/roadmap.md).
+**Status:** in development. See the [design and implementation plan](docs/design-plan.md) and the [roadmap](docs/roadmap.md).
 
 ## Planned features (v1)
 - Upload of text-based PDFs, with text extraction that keeps word-level page coordinates
