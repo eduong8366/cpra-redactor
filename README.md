@@ -50,7 +50,7 @@ Demo accounts:
 For front-end development with live reload, run the API as above and start `npm start` in `src/Redactor.Web`, then open http://localhost:4200 (API calls are proxied).
 
 Uploaded files are stored under `src/Redactor.Api/.storage/documents` (gitignored). Set `Storage:Provider` to `Blob` with `Storage:BlobServiceUri` to use Azure Blob Storage with a managed identity instead.
-$1 `dotnet tool restore`, then
+To change the schema: `dotnet tool restore`, then
 `dotnet ef migrations add <Name> --project src/Redactor.Infrastructure --startup-project src/Redactor.Api --output-dir Persistence/Migrations`.
 
 ## Audit log
