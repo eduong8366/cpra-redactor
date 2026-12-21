@@ -3,9 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Redactor.Application.Audit;
 using Redactor.Application.Common;
+using Redactor.Application.Deadlines;
 using Redactor.Application.Requests;
 using Redactor.Infrastructure.Audit;
 using Redactor.Infrastructure.Common;
+using Redactor.Infrastructure.Deadlines;
 using Redactor.Infrastructure.Identity;
 using Redactor.Infrastructure.Persistence;
 using Redactor.Infrastructure.Requests;
@@ -38,6 +40,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IAuditReader, AuditReader>();
+        services.AddScoped<IDeadlineService, DeadlineService>();
         services.AddScoped<IRecordsRequestService, RecordsRequestService>();
 
         return services;
