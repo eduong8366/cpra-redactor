@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Redactor.Domain.Deadlines;
 using Redactor.Domain.Requests;
 
 namespace Redactor.Infrastructure.Persistence.Configurations;
@@ -18,6 +19,13 @@ internal sealed class RecordsRequestConfiguration : IEntityTypeConfiguration<Rec
         builder.Property(r => r.Description).HasMaxLength(RecordsRequest.DescriptionMaxLength);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20).IsUnicode(false);
         builder.HasIndex(r => new { r.Status, r.ReceivedDate });
+
+        builder.Property(r => r.ExtensionReason).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
+        builder.HasIndex(r => new { r.Status, r.DueDate });
+        builder.HasOne<DeadlineRule>()
+            .WithMany()
+            .HasForeignKey(r => r.DeadlineRuleId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(r => r.RowVersion).IsRowVersion();
 

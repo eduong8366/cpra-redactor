@@ -28,6 +28,61 @@ export interface RecordsRequest {
   createdAtUtc: string;
   updatedAtUtc: string;
   rowVersion: string;
+  deadline: RequestDeadline;
+}
+
+export type DayType = 'Calendar' | 'Business';
+
+export type ExtensionReason =
+  'FieldFacilities' | 'VoluminousRecords' | 'Consultation' | 'DataCompilation' | 'StateOfEmergency';
+
+export type DeadlineFilter = 'DueSoon' | 'Overdue';
+
+export interface RequestDeadline {
+  ruleCode: string;
+  dayType: DayType;
+  citation: string;
+  determinationDueDate: string;
+  extendedDueDate: string | null;
+  extensionReason: ExtensionReason | null;
+  extendedOn: string | null;
+  /** The deadline in force: the extended one if there is one. */
+  dueDate: string;
+  /** Calendar days to dueDate, negative when overdue; null once the request is closed. */
+  daysRemaining: number | null;
+}
+
+export interface DeadlineRule {
+  id: number;
+  code: string;
+  effectiveFrom: string;
+  initialDays: number;
+  extensionDays: number;
+  dayType: DayType;
+  citation: string;
+  notes: string | null;
+}
+
+export interface Holiday {
+  date: string;
+  name: string;
+}
+
+export interface DeadlinePreview {
+  rule: DeadlineRule;
+  receivedDate: string;
+  determinationDueDate: string;
+  dueIfExtended: string;
+  holidaysSkipped: Holiday[];
+}
+
+export interface RequestDeadlinePreview {
+  requestId: number;
+  calculation: DeadlinePreview;
+  determinationDueDate: string;
+  extendedDueDate: string | null;
+  canExtend: boolean;
+  cannotExtendReason: string | null;
 }
 
 export interface AuditEvent {

@@ -1,27 +1,56 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe, formatDate } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  LOCALE_ID,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { RecordsRequest, RequestStatus } from '../../core/api-types';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  DeadlinePreview,
+  ExtensionReason,
+  Holiday,
+  RecordsRequest,
+  RequestDeadlinePreview,
+  RequestStatus,
+} from '../../core/api-types';
+import { AuthService } from '../../core/auth.service';
 import { toProblem } from '../../core/problem';
+import { DeadlineBadge } from '../../shared/deadline-badge';
 import { ErrorSummary, SummaryItem } from '../../shared/error-summary';
+import { dayTypeLabel, extensionReasonLabel, extensionReasons } from './deadline-labels';
 import { requestStatuses, statusLabel, todayIso } from './request-labels';
 import { RequestsService } from './requests.service';
 
 const descriptionMax = 2000;
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
-type Field = 'description' | 'receivedDate' | 'status';
+type Field = 'description' | 'receivedDate' | 'status' | 'extensionReason';
+
+type PreviewState =
+  | { kind: 'none' }
+  | { kind: 'loading' }
+  | { kind: 'ready'; preview: DeadlinePreview }
+  | { kind: 'error' };
 
 /** Creates a request (no id) or edits one (route parameter id). */
 @Component({
   selector: 'app-request-form',
-  imports: [ReactiveFormsModule, RouterLink, ErrorSummary, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, ErrorSummary, DatePipe, DeadlineBadge],
   templateUrl: './request-form.html',
 })
 export class RequestForm {
   private readonly requests = inject(RequestsService);
   private readonly router = inject(Router);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly auth = inject(AuthService);
 
   /** Route parameter; absent on /requests/new. */
   readonly id = input<string>();
@@ -30,11 +59,18 @@ export class RequestForm {
   protected readonly statusLabel = statusLabel;
   protected readonly descriptionMax = descriptionMax;
   protected readonly today = todayIso();
+  protected readonly extensionReasons = extensionReasons;
+  protected readonly extensionReasonLabel = extensionReasonLabel;
+  protected readonly dayTypeLabel = dayTypeLabel;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     description: '',
     receivedDate: todayIso(),
     status: 'Open' as RequestStatus,
+  });
+
+  protected readonly extensionForm = inject(FormBuilder).nonNullable.group({
+    reason: '' as ExtensionReason | '',
   });
 
   protected readonly request = signal<RecordsRequest | null>(null);
@@ -45,10 +81,43 @@ export class RequestForm {
   /** Confirmation text for the live region. */
   protected readonly saved = signal('');
 
+  /** Edit page: the extension preview for the saved request. */
+  protected readonly requestDeadline = signal<RequestDeadlinePreview | null>(null);
+
   protected readonly isEdit = computed(() => this.id() !== undefined);
+
+  protected readonly previewKind = computed(() => this.preview().kind);
+  protected readonly previewReady = computed(() => {
+    const state = this.preview();
+    return state.kind === 'ready' ? state.preview : null;
+  });
   protected readonly descriptionLength = toSignal(this.form.controls.description.valueChanges, {
     initialValue: '',
   });
+
+  /** New-request page: the deadline the chosen received date would get, recalculated as it changes. */
+  private readonly receivedDate = toSignal(this.form.controls.receivedDate.valueChanges, {
+    initialValue: this.form.controls.receivedDate.value,
+  });
+
+  // Read through a signal so the id input is known before the first preview is requested.
+  private readonly previewDate = computed(() => (this.isEdit() ? null : this.receivedDate()));
+
+  private readonly preview = toSignal(
+    toObservable(this.previewDate).pipe(
+      switchMap((date) => {
+        if (date === null || !isoDate.test(date) || date > this.today) {
+          return of<PreviewState>({ kind: 'none' });
+        }
+        return this.requests.previewDeadline(date).pipe(
+          map((preview): PreviewState => ({ kind: 'ready', preview })),
+          catchError(() => of<PreviewState>({ kind: 'error' })),
+          startWith<PreviewState>({ kind: 'loading' }),
+        );
+      }),
+    ),
+    { initialValue: { kind: 'none' } as PreviewState },
+  );
 
   constructor() {
     effect(() => {
@@ -57,6 +126,20 @@ export class RequestForm {
         untracked(() => this.load(Number(id)));
       }
     });
+  }
+
+  protected holidayList(holidays: Holiday[]): string {
+    return holidays
+      .map((h) => `${h.name} (${formatDate(h.date, 'MMM d', this.locale, 'UTC')})`)
+      .join(', ');
+  }
+
+  protected receivedDateDescribedBy(): string | null {
+    const ids = [
+      this.fieldError('receivedDate') ? 'receivedDate-error' : null,
+      this.isEdit() ? null : 'deadline-preview',
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
   }
 
   protected fieldError(field: Field): string | null {
@@ -115,30 +198,69 @@ export class RequestForm {
           });
         }
       },
-      error: (e: unknown) => {
+      error: (e: unknown) => this.fail(e, 'description'),
+    });
+  }
+
+  protected extend(): void {
+    const current = this.request();
+    if (this.busy() || !current) {
+      return;
+    }
+
+    const reason = this.extensionForm.getRawValue().reason;
+    this.saved.set('');
+    if (!reason) {
+      this.errors.set([
+        {
+          field: 'extensionReason',
+          message: 'Choose the unusual circumstance that requires more time',
+        },
+      ]);
+      return;
+    }
+
+    this.errors.set([]);
+    this.busy.set(true);
+    this.requests.extend(current.id, reason, current.rowVersion).subscribe({
+      next: (r) => {
         this.busy.set(false);
-        const problem = toProblem(e);
-        if (problem.status === 409) {
-          this.conflict.set(true);
-          this.errors.set([
-            {
-              field: 'description',
-              message:
-                'Someone else changed this request after you opened it. Load the latest version, then make your change again.',
-            },
-          ]);
-          return;
-        }
-        const fieldErrors = Object.entries(problem.fieldErrors).flatMap(([field, messages]) =>
-          messages.map((message) => ({ field, message })),
-        );
-        this.errors.set(
-          fieldErrors.length > 0
-            ? fieldErrors
-            : [{ field: 'description', message: problem.detail ?? problem.title }],
+        this.show(r);
+        this.extensionForm.reset();
+        this.saved.set(
+          `Deadline for ${r.requestNumber} extended to ${formatDate(r.deadline.dueDate, 'fullDate', this.locale, 'UTC')}.`,
         );
       },
+      error: (e: unknown) => this.fail(e, 'extensionReason'),
     });
+  }
+
+  private fail(e: unknown, fallbackField: Field): void {
+    this.busy.set(false);
+    const problem = toProblem(e);
+    if (problem.status === 409) {
+      this.conflict.set(true);
+      this.errors.set([
+        {
+          field: fallbackField,
+          message:
+            'Someone else changed this request after you opened it. Load the latest version, then make your change again.',
+        },
+      ]);
+      return;
+    }
+    const fieldErrors = Object.entries(problem.fieldErrors).flatMap(([field, messages]) =>
+      messages.map((message) => ({
+        // The API reports extension problems under "extension"; show them by the reason field.
+        field: field === 'extension' ? 'extensionReason' : field,
+        message,
+      })),
+    );
+    this.errors.set(
+      fieldErrors.length > 0
+        ? fieldErrors
+        : [{ field: fallbackField, message: problem.detail ?? problem.title }],
+    );
   }
 
   private show(r: RecordsRequest): void {
@@ -152,6 +274,15 @@ export class RequestForm {
     if (created && created === r.requestNumber && !this.saved()) {
       this.saved.set(`Request ${created} created.`);
     }
+    this.loadRequestDeadline(r.id);
+  }
+
+  private loadRequestDeadline(id: number): void {
+    this.requests.requestDeadline(id).subscribe({
+      next: (p) => this.requestDeadline.set(p),
+      // The deadline itself is on the request; only the extension preview is missing.
+      error: () => this.requestDeadline.set(null),
+    });
   }
 
   private validate(description: string, receivedDate: string): SummaryItem[] {

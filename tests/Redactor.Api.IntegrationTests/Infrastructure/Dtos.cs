@@ -15,7 +15,38 @@ public sealed record RequestResponse(
     string? CreatedByUserName,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    string RowVersion);
+    string RowVersion,
+    DeadlineResponse Deadline);
+
+public sealed record DeadlineResponse(
+    string RuleCode,
+    string DayType,
+    string Citation,
+    DateOnly DeterminationDueDate,
+    DateOnly? ExtendedDueDate,
+    string? ExtensionReason,
+    DateOnly? ExtendedOn,
+    DateOnly DueDate,
+    int? DaysRemaining);
+
+public sealed record HolidayResponse(DateOnly Date, string Name);
+
+public sealed record RuleResponse(int Id, string Code, DateOnly EffectiveFrom, int InitialDays, int ExtensionDays, string DayType, string Citation, string? Notes);
+
+public sealed record PreviewResponse(
+    RuleResponse Rule,
+    DateOnly ReceivedDate,
+    DateOnly DeterminationDueDate,
+    DateOnly DueIfExtended,
+    IReadOnlyList<HolidayResponse> HolidaysSkipped);
+
+public sealed record RequestPreviewResponse(
+    int RequestId,
+    PreviewResponse Calculation,
+    DateOnly DeterminationDueDate,
+    DateOnly? ExtendedDueDate,
+    bool CanExtend,
+    string? CannotExtendReason);
 
 public sealed record AuditEventResponse(
     long Id,

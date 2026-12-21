@@ -1,16 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PagedResult, RecordsRequest, RequestStatus } from '../../core/api-types';
+import { DeadlineFilter, PagedResult, RecordsRequest, RequestStatus } from '../../core/api-types';
 import { toProblem } from '../../core/problem';
+import { DeadlineBadge } from '../../shared/deadline-badge';
+import { deadlineFilterLabel, deadlineFilters } from './deadline-labels';
 import { requestStatuses, statusLabel } from './request-labels';
-import { RequestsService } from './requests.service';
+import { ListFilters, RequestsService } from './requests.service';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-request-list',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, DeadlineBadge],
   templateUrl: './request-list.html',
 })
 export class RequestList {
@@ -19,10 +21,13 @@ export class RequestList {
 
   /** Query parameters, bound by the router so filters survive reloads and can be shared. */
   readonly status = input<string>();
+  readonly deadline = input<string>();
   readonly page = input<string>();
 
   protected readonly statuses = requestStatuses;
   protected readonly statusLabel = statusLabel;
+  protected readonly deadlineFilters = deadlineFilters;
+  protected readonly deadlineFilterLabel = deadlineFilterLabel;
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly result = signal<PagedResult<RecordsRequest> | null>(null);
@@ -33,12 +38,28 @@ export class RequestList {
     return requestStatuses.find((s) => s === value) ?? null;
   });
 
+  protected readonly selectedDeadline = computed<DeadlineFilter | null>(() => {
+    const value = this.deadline();
+    return deadlineFilters.find((d) => d === value) ?? null;
+  });
+
+  protected readonly filters = computed<ListFilters>(() => ({
+    status: this.selectedStatus(),
+    deadline: this.selectedDeadline(),
+  }));
+
   protected readonly currentPage = computed(() => Math.max(1, Number(this.page()) || 1));
 
   protected readonly pageCount = computed(() => {
     const r = this.result();
     return r ? Math.max(1, Math.ceil(r.total / r.pageSize)) : 1;
   });
+
+  protected readonly caption = computed(() =>
+    this.selectedDeadline()
+      ? 'Records requests, soonest deadline first'
+      : 'Records requests, newest received first',
+  );
 
   /** Read out after each load so screen-reader users know the table changed. */
   protected readonly summary = computed(() => {
@@ -50,9 +71,7 @@ export class RequestList {
         return this.errorMessage();
       case 'ready': {
         if (!r || r.total === 0) {
-          return this.selectedStatus()
-            ? `No ${statusLabel(this.selectedStatus()!).toLowerCase()} requests.`
-            : 'No requests yet.';
+          return this.emptyMessage();
         }
         const first = (r.page - 1) * r.pageSize + 1;
         const last = first + r.items.length - 1;
@@ -63,15 +82,15 @@ export class RequestList {
 
   constructor() {
     effect(() => {
-      const status = this.selectedStatus();
+      const filters = this.filters();
       const page = this.currentPage();
-      untracked(() => this.load(status, page));
+      untracked(() => this.load(filters, page));
     });
   }
 
-  protected load(status: RequestStatus | null, page: number): void {
+  protected load(filters: ListFilters, page: number): void {
     this.state.set('loading');
-    this.requests.list(status, page).subscribe({
+    this.requests.list(filters, page).subscribe({
       next: (r) => {
         this.result.set(r);
         this.state.set('ready');
@@ -83,10 +102,10 @@ export class RequestList {
     });
   }
 
-  protected filter(event: Event): void {
+  protected filter(name: 'status' | 'deadline', event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     void this.router.navigate([], {
-      queryParams: { status: value || null, page: null },
+      queryParams: { [name]: value || null, page: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -96,5 +115,21 @@ export class RequestList {
       queryParams: { page: page > 1 ? page : null },
       queryParamsHandling: 'merge',
     });
+  }
+
+  private emptyMessage(): string {
+    const status = this.selectedStatus();
+    const deadline = this.selectedDeadline();
+    if (deadline === 'Overdue') {
+      return status
+        ? `No overdue ${statusLabel(status).toLowerCase()} requests.`
+        : 'No overdue requests.';
+    }
+    if (deadline === 'DueSoon') {
+      return status
+        ? `No ${statusLabel(status).toLowerCase()} requests are due soon.`
+        : 'No requests are due soon.';
+    }
+    return status ? `No ${statusLabel(status).toLowerCase()} requests.` : 'No requests yet.';
   }
 }

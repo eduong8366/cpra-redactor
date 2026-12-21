@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Redactor.Api.Audit;
 using Redactor.Api.Auth;
+using Redactor.Api.Deadlines;
 using Redactor.Api.Requests;
 using Redactor.Application.Common;
 using Redactor.Infrastructure;
@@ -125,6 +126,7 @@ api.MapGet("/ping", () => TypedResults.Ok(new { status = "ok" }))
    .WithName("Ping");
 api.MapAuthEndpoints();
 api.MapRequestEndpoints();
+api.MapDeadlineEndpoints();
 api.MapAuditEndpoints();
 
 // Unknown /api routes must return 404, not the SPA shell.

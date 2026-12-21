@@ -8,10 +8,14 @@ public static class AuditActions
     public const string Logout = "auth.logout";
     public const string RequestCreated = "request.create";
     public const string RequestUpdated = "request.update";
+    public const string RequestExtended = "request.extend";
+    public const string HolidayAdded = "holiday.add";
+    public const string HolidayRemoved = "holiday.remove";
 }
 
 public static class AuditEntityTypes
 {
     public const string User = "User";
     public const string RecordsRequest = "RecordsRequest";
+    public const string Holiday = "Holiday";
 }

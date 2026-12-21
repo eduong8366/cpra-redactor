@@ -187,7 +187,7 @@ Each milestone ends with a working demo and an update to [roadmap.md](roadmap.md
 **S2 – Data, auth, audit, requests.** *(Done.)* EF Core model and migrations for the core tables; Identity with roles and seeded demo users; login UI; `IAuditLog` with a hash chain plus the trigger and permission script; request create, read and update in the UI and API; integration tests with Testcontainers.
 *Demo:* log in as Staff and create a request; view the audit trail as Supervisor; run the chain verification.
 
-**S3 – Deadline engine.** Verify §7922.535 and the status of AB 1821 on leginfo, and record the findings in an ADR. Then build `DeadlineRule` and `Holiday`, a pure `DeadlineCalculator`, and table-driven tests (weekends, holidays, year boundaries, rule changeover dates, extensions). Add the extension endpoint and a "days remaining" badge in the UI.
+**S3 – Deadline engine.** *(Done. leginfo could not be read automatically; AB 1821 was confirmed from two law-firm summaries, see ADR 0005.)* Verify §7922.535 and the status of AB 1821 on leginfo, and record the findings in an ADR. Then build `DeadlineRule` and `Holiday`, a pure `DeadlineCalculator`, and table-driven tests (weekends, holidays, year boundaries, rule changeover dates, extensions). Add the extension endpoint and a "days remaining" badge in the UI.
 *Demo:* create requests on tricky dates and see the computed deadlines and extension.
 
 ### Phase B: Document pipeline and rules baseline
