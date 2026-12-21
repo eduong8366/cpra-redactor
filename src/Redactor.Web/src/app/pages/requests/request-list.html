@@ -5,10 +5,24 @@
 
 <div class="filters">
   <label for="status-filter">Status</label>
-  <select id="status-filter" [value]="selectedStatus() ?? ''" (change)="filter($event)">
+  <select id="status-filter" [value]="selectedStatus() ?? ''" (change)="filter('status', $event)">
     <option value="">All statuses</option>
     @for (s of statuses; track s) {
       <option [value]="s" [selected]="s === selectedStatus()">{{ statusLabel(s) }}</option>
+    }
+  </select>
+
+  <label for="deadline-filter">Deadline</label>
+  <select
+    id="deadline-filter"
+    [value]="selectedDeadline() ?? ''"
+    (change)="filter('deadline', $event)"
+  >
+    <option value="">All deadlines</option>
+    @for (d of deadlineFilters; track d) {
+      <option [value]="d" [selected]="d === selectedDeadline()">
+        {{ deadlineFilterLabel(d) }}
+      </option>
     }
   </select>
 </div>
@@ -16,11 +30,7 @@
 <p class="result-summary" role="status" aria-live="polite">{{ summary() }}</p>
 
 @if (state() === 'error') {
-  <button
-    type="button"
-    class="button button--secondary"
-    (click)="load(selectedStatus(), currentPage())"
-  >
+  <button type="button" class="button button--secondary" (click)="load(filters(), currentPage())">
     Try again
   </button>
 }
@@ -30,13 +40,16 @@
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="requests-caption">
       <table class="data-table" [attr.aria-busy]="state() === 'loading'">
         <caption id="requests-caption" class="visually-hidden">
-          Records requests, newest received first
+          {{
+            caption()
+          }}
         </caption>
         <thead>
           <tr>
             <th scope="col">Request</th>
             <th scope="col">Description</th>
             <th scope="col">Received</th>
+            <th scope="col">Due</th>
             <th scope="col">Status</th>
             <th scope="col">Created by</th>
           </tr>
@@ -49,6 +62,17 @@
               </th>
               <td class="cell-description">{{ request.description }}</td>
               <td>{{ request.receivedDate | date: 'mediumDate' : 'UTC' }}</td>
+              <td class="cell-due">
+                <span class="due-date">{{
+                  request.deadline.dueDate | date: 'mediumDate' : 'UTC'
+                }}</span>
+                @if (request.deadline.extendedDueDate) {
+                  <span class="due-extended">(extended)</span>
+                }
+                @if (request.status !== 'Closed') {
+                  <app-deadline-badge [daysRemaining]="request.deadline.daysRemaining" />
+                }
+              </td>
               <td>
                 <span class="badge" [class]="'badge badge--' + request.status">{{
                   statusLabel(request.status)
