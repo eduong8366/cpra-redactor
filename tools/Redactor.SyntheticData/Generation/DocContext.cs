@@ -173,7 +173,8 @@ internal sealed class DocContext
         });
     }
 
-    public string NewAccountNumber() => Unique(() => $"{Random.Number(1, 9)}{Random.ReplaceNumbers(new string('#', Random.Number(7, 11)))}");
+    /// <summary>10 to 12 digits, so an account number is never mistaken for a 9-digit routing number.</summary>
+    public string NewAccountNumber() => Unique(() => $"{Random.Number(1, 9)}{Random.ReplaceNumbers(new string('#', Random.Number(9, 11)))}");
 
     private string Record(string text, string category, bool sensitive, string[] tags)
     {

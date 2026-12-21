@@ -3,7 +3,7 @@
   "seed": 42,
   "count": 100,
   "extractor": "PdfPig 0.1.16: nearest-neighbour words, Docstrum blocks, unsupervised reading order",
-  "datasetSha256": "8870c230f33ecc4ff592a300ed0b71056b081c164bed152e4346babeb8d7c0f0",
+  "datasetSha256": "8b367fe87cc02bfdad34b1b741fd5f4705bff4b68b0ab82fd2af50143a316432",
   "splits": {
     "dev": {
       "documents": 70,
@@ -105,7 +105,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "a8d99576362d3de26a7e4bd31ca5a97be6d3da9a0b873f91b87e91b558a77e46"
+      "sha256": "7a0c923a441f839eea046a9220952c638dc1b08bf4b52b6b2703bba196608e11"
     },
     {
       "id": "dev-010",
@@ -205,7 +205,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "d76041af7866758930a2f698e014ce098ce636aa6bb1051d2c74ecbd266fc121"
+      "sha256": "d566b79be442438a8d68852809d2d17355385c39191cdde6ec89b1c0b0139968"
     },
     {
       "id": "dev-020",
@@ -305,7 +305,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "eb1c812d73b5019a3081901ab505a905d8df91b90b1a388314c6fc8da08a7c72"
+      "sha256": "8f93eeaa9d2fdd4886e53ebbf6d5ba8350a9a390b874b3bbe1e694914e5d61e4"
     },
     {
       "id": "dev-030",
@@ -505,7 +505,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "1d3ee6f583cfc8d890e9ed86865caf37110201c3d9dd838ef75d3be5d80e6f6c"
+      "sha256": "ea5a8525864c9247d5482847e5e60db910935830d8ba15e15a320a483a04aa61"
     },
     {
       "id": "dev-050",
@@ -805,7 +805,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "5d0ca6b80259b058677d9a52a9ef94e91d13f6a238cddfa47a6162ea70a740ca"
+      "sha256": "36650ec931c8e85468b6e1e992ffd9087bd4a6ae946be1a03e57b08e79eea8c5"
     },
     {
       "id": "test-010",
@@ -905,7 +905,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "56fc65ba6802c0f25c3af5b346ab7b51c4d5c11c5887c762e0d7a64e962dcec1"
+      "sha256": "4a7a0da63130dffb97b214e99c231ccffaf071185465d4f29f640a06b722279a"
     },
     {
       "id": "test-020",
@@ -1005,7 +1005,7 @@
       "attempts": 1,
       "pages": 1,
       "labels": 9,
-      "sha256": "a30b351ac63786aece646ec235d708c748b047c4f18441b2296aacf6775e7c68"
+      "sha256": "ba92f2dbd182901b97219be280ba8bf8754a596f8e04cb1f7d3242eb4f2ec6d4"
     },
     {
       "id": "test-030",
