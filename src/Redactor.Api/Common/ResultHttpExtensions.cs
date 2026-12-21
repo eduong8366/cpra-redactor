@@ -8,6 +8,10 @@ internal static class ResultHttpExtensions
     {
         ResultStatus.Ok => onOk(result.Value!),
         ResultStatus.NotFound => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"),
+        ResultStatus.Conflict when result.Title is not null => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: result.Title,
+            detail: result.Detail),
         ResultStatus.Conflict => TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             title: "This item was changed by someone else",

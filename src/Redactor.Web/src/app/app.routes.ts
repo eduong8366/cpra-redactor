@@ -35,6 +35,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/requests/request-form').then((m) => m.RequestForm),
   },
   {
+    path: 'documents/:id',
+    title: 'Document' + suffix,
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/documents/document-view').then((m) => m.DocumentView),
+  },
+  {
     path: 'audit',
     title: 'Audit log' + suffix,
     canActivate: [supervisorGuard],

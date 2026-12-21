@@ -1,0 +1,208 @@
+@if (loadError(); as message) {
+  <p class="back-link"><a routerLink="/requests">Back to records requests</a></p>
+  <h1>Document not available</h1>
+  <p class="callout callout--error" role="alert">{{ message }}</p>
+} @else if (doc(); as d) {
+  <p class="back-link">
+    <a [routerLink]="['/requests', d.requestId]">Back to the request</a>
+  </p>
+  <h1>{{ d.fileName }}</h1>
+
+  <dl class="meta">
+    <div>
+      <dt>Status</dt>
+      <dd>
+        <span
+          class="badge"
+          [class.badge--busy]="processing()"
+          [class.badge--error]="d.status === 'Failed'"
+          >{{ statusLabel(d.status) }}</span
+        >
+      </dd>
+    </div>
+    <div>
+      <dt>Pages</dt>
+      <dd>{{ d.pageCount }}</dd>
+    </div>
+    <div>
+      <dt>Size</dt>
+      <dd>{{ formatBytes(d.sizeBytes) }}</dd>
+    </div>
+    <div>
+      <dt>Uploaded</dt>
+      <dd>
+        {{ d.uploadedAtUtc | date: 'medium' }} by {{ d.uploadedByUserName ?? 'unknown user' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Deleted after</dt>
+      <dd>{{ d.purgeAfterUtc | date: 'mediumDate' }}</dd>
+    </div>
+  </dl>
+
+  <p class="confirmation" role="status" aria-live="polite">{{ announcement() }}</p>
+
+  @if (actionError(); as message) {
+    <p class="callout callout--error" role="alert">{{ message }}</p>
+  }
+
+  @if (processing()) {
+    <p class="callout">
+      The text is being extracted. This page updates when it is ready; you can leave and come back.
+    </p>
+  }
+
+  @if (d.status === 'Failed') {
+    <div class="callout callout--error">
+      <h2 class="callout__title">Processing failed</h2>
+      <p>{{ d.failureReason }}</p>
+      <button
+        type="button"
+        class="button"
+        (click)="reprocess()"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+      >
+        {{ busy() ? 'Queuing…' : 'Process again' }}
+      </button>
+    </div>
+  }
+
+  @if (hasContent()) {
+    <fieldset class="view-switch">
+      <legend>Show</legend>
+      <label>
+        <input
+          type="radio"
+          name="view"
+          value="text"
+          [checked]="view() === 'text'"
+          (change)="setView('text')"
+        />
+        Extracted text
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="view"
+          value="pages"
+          [checked]="view() === 'pages'"
+          (change)="setView('pages')"
+        />
+        Page images
+      </label>
+    </fieldset>
+
+    @if (view() === 'text') {
+      <section class="text-view" aria-labelledby="text-heading">
+        <h2 id="text-heading">Extracted text</h2>
+        @switch (textState()) {
+          @case ('loading') {
+            <p role="status">Loading the text…</p>
+          }
+          @case ('error') {
+            <p class="callout callout--error" role="alert">The text could not be loaded.</p>
+          }
+          @case ('ready') {
+            <p class="hint">
+              This is the text the redaction tools work on, in reading order:
+              {{ wordCount() }} words on {{ textPages().length }}
+              {{ textPages().length === 1 ? 'page' : 'pages' }}.
+            </p>
+            @for (p of textPages(); track p.pageNumber) {
+              <section class="text-page" [attr.aria-labelledby]="'text-page-' + p.pageNumber">
+                <h3 [id]="'text-page-' + p.pageNumber">Page {{ p.pageNumber }}</h3>
+                @if (p.lines.length === 0) {
+                  <p class="hint">This page has no text.</p>
+                } @else {
+                  <div class="text-lines">
+                    @for (line of p.lines; track $index) {
+                      <p>{{ line }}</p>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          }
+        }
+      </section>
+    } @else {
+      <section class="page-view" aria-labelledby="pages-heading">
+        <h2 id="pages-heading">Page images</h2>
+        @switch (pdfState()) {
+          @case ('error') {
+            <p class="callout callout--error" role="alert">
+              The page images could not be shown. The extracted text is still available.
+            </p>
+          }
+          @case ('ready') {
+            <div class="page-nav">
+              <button
+                type="button"
+                class="button button--secondary"
+                (click)="goToPage(page() - 1)"
+                [attr.aria-disabled]="page() <= 1 ? 'true' : null"
+              >
+                Previous page
+              </button>
+              <label for="page-select">Page</label>
+              <select id="page-select" [value]="page()" (change)="onPageSelect($event)">
+                @for (n of pageNumbers(); track n) {
+                  <option [value]="n" [selected]="n === page()">{{ n }}</option>
+                }
+              </select>
+              <span aria-live="polite">of {{ pageCount() }}</span>
+              <button
+                type="button"
+                class="button button--secondary"
+                (click)="goToPage(page() + 1)"
+                [attr.aria-disabled]="page() >= pageCount() ? 'true' : null"
+              >
+                Next page
+              </button>
+            </div>
+            <div class="page-canvas">
+              <canvas #canvas role="img" [attr.aria-label]="canvasLabel()"></canvas>
+            </div>
+          }
+          @default {
+            <p role="status">Loading the page images…</p>
+          }
+        }
+      </section>
+    }
+  }
+
+  @if (auth.isSupervisor()) {
+    <section class="danger-zone" aria-labelledby="delete-heading">
+      <h2 id="delete-heading">Delete this document</h2>
+      @if (confirmingDelete()) {
+        <p id="delete-warning">
+          The file, its extracted text and everything derived from it will be deleted. This cannot
+          be undone; the audit log keeps a record that it existed.
+        </p>
+        <div class="actions">
+          <button
+            #confirmButton
+            type="button"
+            class="button button--danger"
+            aria-describedby="delete-warning"
+            (click)="confirmDelete()"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+          >
+            {{ busy() ? 'Deleting…' : 'Yes, delete permanently' }}
+          </button>
+          <button type="button" class="button button--secondary" (click)="cancelDelete()">
+            Cancel
+          </button>
+        </div>
+      } @else {
+        <button #deleteButton type="button" class="button button--secondary" (click)="askDelete()">
+          Delete document
+        </button>
+      }
+    </section>
+  }
+} @else {
+  <h1>Document</h1>
+  <p role="status">Loading the document…</p>
+}

@@ -1,97 +1,3 @@
-@if (isEdit()) {
-  @if (request(); as r) {
-    <section class="deadline-panel" aria-labelledby="deadline-heading">
-      <h2 id="deadline-heading">Response deadline</h2>
-      <dl class="meta">
-        <div>
-          <dt>Determination due</dt>
-          <dd>{{ r.deadline.determinationDueDate | date: 'fullDate' : 'UTC' }}</dd>
-        </div>
-        @if (r.deadline.extendedDueDate) {
-          <div>
-            <dt>Extended to</dt>
-            <dd>{{ r.deadline.extendedDueDate | date: 'fullDate' : 'UTC' }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Time left</dt>
-          <dd>
-            @if (r.status === 'Closed') {
-              Closed
-            } @else {
-              <app-deadline-badge [daysRemaining]="r.deadline.daysRemaining" />
-            }
-          </dd>
-        </div>
-      </dl>
-      <p class="hint">Rule: {{ r.deadline.citation }}.</p>
-      @if (r.deadline.extensionReason; as reason) {
-        <p>
-          Extended on {{ r.deadline.extendedOn | date: 'mediumDate' : 'UTC' }}:
-          {{ extensionReasonLabel(reason) }}.
-        </p>
-      }
-
-      @if (requestDeadline(); as d) {
-        @if (d.canExtend) {
-          @if (auth.isSupervisor()) {
-            <form
-              class="form extension-form"
-              [formGroup]="extensionForm"
-              (ngSubmit)="extend()"
-              novalidate
-            >
-              <fieldset>
-                <legend>Extend the deadline</legend>
-                <p id="extension-hint" class="hint">
-                  The new deadline would be
-                  <strong>{{ d.calculation.dueIfExtended | date: 'fullDate' : 'UTC' }}</strong>
-                  ({{ dayTypeLabel(d.calculation.rule.dayType, d.calculation.rule.extensionDays) }}
-                  more). The requester must get written notice of the reason and the date a
-                  determination is expected, before the current deadline.
-                </p>
-                <div class="field" [class.field--error]="fieldError('extensionReason')">
-                  <label for="extensionReason">Unusual circumstance</label>
-                  @if (fieldError('extensionReason'); as message) {
-                    <p id="extensionReason-error" class="field-error">
-                      <span class="visually-hidden">Error:</span> {{ message }}
-                    </p>
-                  }
-                  <select
-                    id="extensionReason"
-                    formControlName="reason"
-                    [attr.aria-invalid]="fieldError('extensionReason') ? 'true' : null"
-                    [attr.aria-describedby]="
-                      'extension-hint' +
-                      (fieldError('extensionReason') ? ' extensionReason-error' : '')
-                    "
-                  >
-                    <option value="">Choose one</option>
-                    @for (reason of extensionReasons; track reason) {
-                      <option [value]="reason">{{ extensionReasonLabel(reason) }}</option>
-                    }
-                  </select>
-                </div>
-                <button type="submit" class="button" [attr.aria-disabled]="busy() ? 'true' : null">
-                  {{ busy() ? 'Extending…' : 'Extend deadline' }}
-                </button>
-              </fieldset>
-            </form>
-          } @else {
-            <p>
-              If unusual circumstances apply, a supervisor can extend this deadline to
-              {{ d.calculation.dueIfExtended | date: 'fullDate' : 'UTC' }}.
-            </p>
-          }
-        } @else if (!r.deadline.extendedDueDate && r.status !== 'Closed') {
-          <p class="hint">{{ d.cannotExtendReason }}</p>
-        }
-      }
-    </section>
-  }
-}
-
-[attr.aria-describedby]="receivedDateDescribedBy()"
 <p class="back-link"><a routerLink="/requests">Back to records requests</a></p>
 
 @if (loadError(); as message) {
@@ -115,6 +21,100 @@
           <dd>{{ r.updatedAtUtc | date: 'medium' }}</dd>
         </div>
       </dl>
+      <section class="deadline-panel" aria-labelledby="deadline-heading">
+        <h2 id="deadline-heading">Response deadline</h2>
+        <dl class="meta">
+          <div>
+            <dt>Determination due</dt>
+            <dd>{{ r.deadline.determinationDueDate | date: 'fullDate' : 'UTC' }}</dd>
+          </div>
+          @if (r.deadline.extendedDueDate) {
+            <div>
+              <dt>Extended to</dt>
+              <dd>{{ r.deadline.extendedDueDate | date: 'fullDate' : 'UTC' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Time left</dt>
+            <dd>
+              @if (r.status === 'Closed') {
+                Closed
+              } @else {
+                <app-deadline-badge [daysRemaining]="r.deadline.daysRemaining" />
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="hint">Rule: {{ r.deadline.citation }}.</p>
+        @if (r.deadline.extensionReason; as reason) {
+          <p>
+            Extended on {{ r.deadline.extendedOn | date: 'mediumDate' : 'UTC' }}:
+            {{ extensionReasonLabel(reason) }}.
+          </p>
+        }
+
+        @if (requestDeadline(); as d) {
+          @if (d.canExtend) {
+            @if (auth.isSupervisor()) {
+              <form
+                class="form extension-form"
+                [formGroup]="extensionForm"
+                (ngSubmit)="extend()"
+                novalidate
+              >
+                <fieldset>
+                  <legend>Extend the deadline</legend>
+                  <p id="extension-hint" class="hint">
+                    The new deadline would be
+                    <strong>{{ d.calculation.dueIfExtended | date: 'fullDate' : 'UTC' }}</strong>
+                    ({{
+                      dayTypeLabel(d.calculation.rule.dayType, d.calculation.rule.extensionDays)
+                    }}
+                    more). The requester must get written notice of the reason and the date a
+                    determination is expected, before the current deadline.
+                  </p>
+                  <div class="field" [class.field--error]="fieldError('extensionReason')">
+                    <label for="extensionReason">Unusual circumstance</label>
+                    @if (fieldError('extensionReason'); as message) {
+                      <p id="extensionReason-error" class="field-error">
+                        <span class="visually-hidden">Error:</span> {{ message }}
+                      </p>
+                    }
+                    <select
+                      id="extensionReason"
+                      formControlName="reason"
+                      [attr.aria-invalid]="fieldError('extensionReason') ? 'true' : null"
+                      [attr.aria-describedby]="
+                        'extension-hint' +
+                        (fieldError('extensionReason') ? ' extensionReason-error' : '')
+                      "
+                    >
+                      <option value="">Choose one</option>
+                      @for (reason of extensionReasons; track reason) {
+                        <option [value]="reason">{{ extensionReasonLabel(reason) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    class="button"
+                    [attr.aria-disabled]="busy() ? 'true' : null"
+                  >
+                    {{ busy() ? 'Extending…' : 'Extend deadline' }}
+                  </button>
+                </fieldset>
+              </form>
+            } @else {
+              <p>
+                If unusual circumstances apply, a supervisor can extend this deadline to
+                {{ d.calculation.dueIfExtended | date: 'fullDate' : 'UTC' }}.
+              </p>
+            }
+          } @else if (!r.deadline.extendedDueDate && r.status !== 'Closed') {
+            <p class="hint">{{ d.cannotExtendReason }}</p>
+          }
+        }
+      </section>
     } @else {
       <h1>Request</h1>
       <p role="status">Loading request…</p>
@@ -179,10 +179,7 @@
           formControlName="receivedDate"
           [max]="today"
           [attr.aria-invalid]="fieldError('receivedDate') ? 'true' : null"
-          [attr.aria-describedby]="
-            (fieldError('receivedDate') ? 'receivedDate-error ' : '') +
-              (isEdit() ? '' : 'deadline-preview') || null
-          "
+          [attr.aria-describedby]="receivedDateDescribedBy()"
         />
         @if (!isEdit()) {
           <div id="deadline-preview" class="deadline-preview" aria-live="polite">
@@ -244,5 +241,9 @@
         <a routerLink="/requests">Cancel</a>
       </div>
     </form>
+  }
+
+  @if (request(); as r) {
+    <app-request-documents [requestId]="r.id" />
   }
 }

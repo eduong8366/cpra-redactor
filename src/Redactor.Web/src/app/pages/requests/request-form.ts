@@ -27,6 +27,7 @@ import { DeadlineBadge } from '../../shared/deadline-badge';
 import { ErrorSummary, SummaryItem } from '../../shared/error-summary';
 import { dayTypeLabel, extensionReasonLabel, extensionReasons } from './deadline-labels';
 import { requestStatuses, statusLabel, todayIso } from './request-labels';
+import { RequestDocuments } from './request-documents';
 import { RequestsService } from './requests.service';
 
 const descriptionMax = 2000;
@@ -43,7 +44,14 @@ type PreviewState =
 /** Creates a request (no id) or edits one (route parameter id). */
 @Component({
   selector: 'app-request-form',
-  imports: [ReactiveFormsModule, RouterLink, ErrorSummary, DatePipe, DeadlineBadge],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ErrorSummary,
+    DatePipe,
+    DeadlineBadge,
+    RequestDocuments,
+  ],
   templateUrl: './request-form.html',
 })
 export class RequestForm {
@@ -270,9 +278,13 @@ export class RequestForm {
       receivedDate: r.receivedDate,
       status: r.status,
     });
-    const created = (history.state as { created?: string } | null)?.created;
+    const state = history.state as { created?: string; documentDeleted?: string } | null;
+    const created = state?.created;
     if (created && created === r.requestNumber && !this.saved()) {
       this.saved.set(`Request ${created} created.`);
+    }
+    if (state?.documentDeleted && !this.saved()) {
+      this.saved.set(`Document ${state.documentDeleted} deleted.`);
     }
     this.loadRequestDeadline(r.id);
   }

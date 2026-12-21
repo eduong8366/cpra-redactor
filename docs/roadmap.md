@@ -8,8 +8,8 @@ Each milestone ends with a working demo.
 | S1 | Scaffold: solution, Angular shell, CI, ADRs | ✅ Done |
 | S2 | Data model, auth and roles, audit log, request CRUD | ✅ Done |
 | S3 | CPRA deadline engine (verify statute first) | ✅ Done |
-| S4 | Upload and text extraction with coordinates | ⏭ Next |
-| S5 | Synthetic dataset generator and labels | |
+| S4 | Upload and text extraction with coordinates | ✅ Done |
+| S5 | Synthetic dataset generator and labels | ⏭ Next |
 | S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | |
 | S7 | Review screen | |
 | S8 | Manual redactions and accessibility hardening | |
@@ -49,14 +49,26 @@ Each milestone ends with a working demo.
 - SPA: deadline badges with text ("Due in 2 days", "Overdue by 3 days"), a Due column and deadline filter on the list, a live-region deadline preview on the new-request form, and a deadline panel with the extension form for Supervisors.
 - Tests: 71 domain (table-driven: weekends, holidays, year boundaries, the rule changeover, extensions), 76 API integration (the agency date is fixed at Wed 2027-01-20), 59 Vitest.
 
-## S4 – next
+## S4 – done
 - Branch `s04-upload-extraction`.
-- Upload validation; `IDocumentStore` (filesystem in development, Blob in production); job queue worker; PdfPig extraction into the canonical text and word/letter model; persistence; an accessible text view; pdf.js page rendering.
-- Demo: upload a PDF and see its pages and extracted text; a scanned PDF is rejected with a clear message.
+- [ADR 0006](adr/0006-canonical-text-and-document-processing.md): canonical text format, text stored once (`DocumentTexts`), words without a text column, letter boxes as one Brotli blob per page, upload checks, the database queue.
+- `Redactor.Detection`: `CanonicalText` and the pure `CanonicalTextBuilder` (separators `' '`, `'\n'`, `'\f'`; whitespace and control characters dropped from letters so every other character maps to one word and one letter).
+- PdfPig extractor (nearest-neighbour words, Docstrum lines, unsupervised reading order) and an inspector for upload checks: signature, 10 MB, 30 pages, encryption, no text at all (scan), image-only pages inside a text PDF. Blank pages are accepted. Invalid files are never stored.
+- `IDocumentStore`: filesystem (development, `.storage/documents`, keys checked against path traversal) and Blob (managed identity, no overwrite).
+- `ProcessingJobs` queue: atomic claim with `READPAST` and a 5-minute lease, an in-process wake-up signal plus 5 s polling, retries at 10 s, 40 s, 90 s, permanent failure for unreadable or missing files. The worker also purges documents after 7 days. Migration `DocumentsAndJobs`.
+- API: upload (multipart, 413 above the cap under Kestrel), list, get, file (attachment, `nosniff`, `no-store`), text, reprocess, delete (Supervisor). All audited; the file name is not logged; the worker's events use the System role. Logs carry ids, counts and exception types only (checked in a smoke run).
+- SPA: documents section on the request page (upload with limits stated up front, status in words, live-region announcements when processing finishes), document page with the extracted text by page (default, accessible view) and pdf.js page images (lazy chunk, loaded on demand), reprocess, and delete with a confirmation step. Fixed the S3 request page, which rendered the deadline panel above the heading and a stray attribute line as text.
+- Tests: 92 domain, 17 detection, 29 PDF (extractor, codec, storage), 107 API integration (31 new: upload checks, worker, queue claims, lease expiry, retries, purge, audit), 78 Vitest.
+
+## S5 – next
+- Branch `s05-synthetic-data`.
+- `tools/Redactor.SyntheticData`: about 10 seeded templates (incident report, code-enforcement complaint, email thread, HR memo, permit application, 311 complaint, meeting minutes, medical-accommodation letter, invoice, multi-page case file), including tables, line-wrapped and page-spanning items, and labels as offsets into the canonical text.
+- Validation that every label is found in the text PdfPig extracts (this also tests the S4 reading order on tables and columns).
+- Demo: generate the dev and test splits reproducibly and show the label check passing.
 
 ## Open issues
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2 was merged in PR #1; merge `s03-deadlines` to `main` once CI passes.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2 and S3 were merged in PRs #1 and #2; merge `s04-upload-extraction` once CI passes.
 - AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
 - Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
 - There is no UI for the holiday calendar yet (API only). Add a small Supervisor page, possibly with S8.
@@ -67,3 +79,8 @@ Each milestone ends with a working demo.
 - CI warns that actions/checkout@v4, setup-dotnet@v4, setup-node@v4, upload-artifact@v4 and gitleaks-action@v2 target Node 20 (the runner forces them onto Node 24). Bump them when newer majors exist.
 - The UI has been checked with unit tests and HTTP smoke tests, not yet in a browser with a screen reader; the axe and Playwright pass is planned for S8.
 - Optional: install gitleaks locally and add it as a pre-commit hook.
+- The pdf.js page view has unit tests with a fake renderer and the worker file is served, but it has not been checked in a real browser yet. Do that at the start of S5 (`npm run build`, run the API, open a document, switch to "Page images"), and in the S8 Playwright pass.
+- The Blob document store is untested against Azure (no Azurite in CI). Test it in S12 with the managed identity, add the Blob lifecycle rule as a backstop to the purge, and add a storage check to `/health/ready`.
+- When a Content-Security-Policy is added (S12), allow `worker-src 'self'` for `/pdfjs/pdf.worker.min.mjs`.
+- PdfPig's reading order is untested on multi-column layouts and tables; the S5 label check will show whether a different page segmenter is needed (ADR 0006).
+- Deleting a request is not possible, so documents never orphan; if request deletion is added, decide what happens to their documents (the FK is `Restrict`).

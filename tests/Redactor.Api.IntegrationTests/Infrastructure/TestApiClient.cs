@@ -60,6 +60,18 @@ public sealed class TestApiClient : IDisposable
     public Task<HttpResponseMessage> PutAsync(string path, object body) =>
         Http.PutAsync(new Uri(path, UriKind.Relative), JsonContent.Create(body, options: Json));
 
+    public Task<HttpResponseMessage> DeleteAsync(string path) => Http.DeleteAsync(new Uri(path, UriKind.Relative));
+
+    /// <summary>Posts one file as multipart/form-data, as a browser form does.</summary>
+    public async Task<HttpResponseMessage> PostFileAsync(string path, byte[] content, string fileName = "document.pdf", string field = "file")
+    {
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        form.Add(file, field, fileName);
+        return await Http.PostAsync(new Uri(path, UriKind.Relative), form);
+    }
+
     public async Task<T> GetJsonAsync<T>(string path)
     {
         var response = await GetAsync(path);

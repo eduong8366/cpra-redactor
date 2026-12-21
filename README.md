@@ -44,10 +44,12 @@ Demo accounts:
 
 | Email | Role | Can |
 |---|---|---|
-| `staff@demo.test` | Staff | Create and edit records requests, see deadlines and preview them |
-| `supervisor@demo.test` | Supervisor | Everything Staff can, plus extend a deadline, change the holiday calendar, and view the audit log and verify its hash chain |
+| `staff@demo.test` | Staff | Create and edit records requests, see deadlines and preview them, upload PDFs and read their extracted text |
+| `supervisor@demo.test` | Supervisor | Everything Staff can, plus extend a deadline, change the holiday calendar, delete documents, and view the audit log and verify its hash chain |
 
 For front-end development with live reload, run the API as above and start `npm start` in `src/Redactor.Web`, then open http://localhost:4200 (API calls are proxied).
+
+Uploaded files are stored under `src/Redactor.Api/.storage/documents` (gitignored). Set `Storage:Provider` to `Blob` with `Storage:BlobServiceUri` to use Azure Blob Storage with a managed identity instead.
 
 To change the schema: `dotnet tool restore`, then
 `dotnet ef migrations add <Name> --project src/Redactor.Infrastructure --startup-project src/Redactor.Api --output-dir Persistence/Migrations`.
@@ -84,3 +86,16 @@ Each request stores its determination deadline under Gov. Code §7922.535, calcu
 - The request list can be filtered to requests due within three days or overdue, and shows the time left as text.
 
 The AB 1821 rule is based on two law-firm summaries; the chaptered text still has to be checked (ADR 0005).
+
+## Documents
+Staff upload PDFs to a request. Each upload is checked before anything is stored:
+
+| Check | Limit or rule |
+|---|---|
+| File type | Must start with the PDF signature (the file name does not matter) |
+| Size | 10 MB (`Documents:MaxFileBytes`) |
+| Pages | 30 (`Documents:MaxPages`) |
+| Encryption | Password-protected or encrypted PDFs are refused |
+| Text layer | Refused if no page has text (a scan), or if any page has images but no text (a scanned page inside a text PDF). Blank pages are fine |
+
+An accepted file is stored and a job is queued in the database. A background worker extracts the text with PdfPig into the **canonical text** (words in reading order, `' '` between words, `'\n'` at line ends, `'\f'` between pages) and stores every word's and letter's position. The document page shows that text page by page, which is also the accessible view, and the page images rendered with pdf.js. Failed processing can be retried; documents and everything derived from them are deleted 7 days after upload. See [ADR 0006](docs/adr/0006-canonical-text-and-document-processing.md).

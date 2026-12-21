@@ -11,6 +11,18 @@ public static class AuditActions
     public const string RequestExtended = "request.extend";
     public const string HolidayAdded = "holiday.add";
     public const string HolidayRemoved = "holiday.remove";
+    public const string DocumentUploaded = "document.upload";
+    public const string DocumentExtracted = "document.extract";
+    public const string DocumentProcessingFailed = "document.process_failed";
+    public const string DocumentReprocessed = "document.reprocess";
+    public const string DocumentDeleted = "document.delete";
+    public const string DocumentPurged = "document.purge";
+}
+
+/// <summary>The actor role recorded for work done by the background worker rather than a signed-in user.</summary>
+public static class AuditActors
+{
+    public const string System = "System";
 }
 
 public static class AuditEntityTypes
@@ -18,4 +30,5 @@ public static class AuditEntityTypes
     public const string User = "User";
     public const string RecordsRequest = "RecordsRequest";
     public const string Holiday = "Holiday";
+    public const string Document = "Document";
 }

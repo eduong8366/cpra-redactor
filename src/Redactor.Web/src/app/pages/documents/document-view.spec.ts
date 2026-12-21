@@ -1,0 +1,260 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { computed, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { DocumentSummary, DocumentText } from '../../core/api-types';
+import { AuthService } from '../../core/auth.service';
+import { DocumentView } from './document-view';
+import { PdfHandle, PdfRenderer } from './pdf-renderer';
+
+function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
+  return {
+    id: 11,
+    requestId: 7,
+    fileName: 'permit letter.pdf',
+    sizeBytes: 48_000,
+    pageCount: 3,
+    status: 'ReadyForReview',
+    failureReason: null,
+    aiIncomplete: false,
+    sha256: 'a'.repeat(64),
+    uploadedByUserId: 'u1',
+    uploadedByUserName: 'staff@demo.test',
+    uploadedAtUtc: '2027-01-20T17:00:00Z',
+    processedAtUtc: '2027-01-20T17:00:05Z',
+    purgeAfterUtc: '2027-01-27T17:00:00Z',
+    ...overrides,
+  };
+}
+
+const text: DocumentText = {
+  documentId: 11,
+  text: 'Dear resident,\nYour permit is approved.\f\fPage three',
+  pages: [
+    { pageNumber: 1, width: 612, height: 792, rotation: 0, charStart: 0, charEnd: 39 },
+    { pageNumber: 2, width: 612, height: 792, rotation: 0, charStart: 40, charEnd: 40 },
+    { pageNumber: 3, width: 612, height: 792, rotation: 0, charStart: 41, charEnd: 51 },
+  ],
+  words: Array.from({ length: 8 }, (_, i) => ({
+    pageNumber: 1,
+    lineIndex: 0,
+    charStart: i,
+    charEnd: i + 1,
+    x0: 0,
+    y0: 0,
+    x1: 1,
+    y1: 1,
+  })),
+};
+
+describe('Document view', () => {
+  let fixture: ComponentFixture<DocumentView>;
+  let http: HttpTestingController;
+  const supervisor = signal(false);
+  const render = vi.fn<PdfHandle['render']>();
+  const open = vi.fn<PdfRenderer['open']>();
+
+  beforeEach(() => {
+    supervisor.set(false);
+    render.mockReset().mockResolvedValue(undefined);
+    open.mockReset().mockResolvedValue({ pageCount: 3, render, destroy: () => Promise.resolve() });
+    TestBed.configureTestingModule({
+      imports: [DocumentView],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { isSupervisor: computed(() => supervisor()) } },
+        { provide: PdfRenderer, useValue: { open } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DocumentView);
+    document.body.appendChild(fixture.nativeElement);
+  });
+
+  afterEach(() => {
+    (fixture.nativeElement as HTMLElement).remove();
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  const el = () => fixture.nativeElement as HTMLElement;
+  const status = () => el().querySelector('.confirmation')!.textContent!.trim();
+  const fakeIntervals = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+  function button(label: string): HTMLButtonElement {
+    return Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes(label))!;
+  }
+
+  async function openDocument(doc: DocumentSummary = summary()): Promise<void> {
+    fixture.componentRef.setInput('id', String(doc.id));
+    await fixture.whenStable();
+    http.expectOne(`/api/v1/documents/${doc.id}`).flush(doc);
+    await fixture.whenStable();
+  }
+
+  async function openReady(): Promise<void> {
+    await openDocument();
+    http.expectOne('/api/v1/documents/11/text').flush(text);
+    await fixture.whenStable();
+  }
+
+  it('shows the extracted text first, one section per page and one line per paragraph', async () => {
+    await openReady();
+
+    expect(el().querySelector('h1')!.textContent).toContain('permit letter.pdf');
+    const pages = el().querySelectorAll('.text-page');
+    expect(pages.length).toBe(3);
+    expect(pages[0].querySelector('h3')!.textContent).toBe('Page 1');
+    expect(
+      Array.from(pages[0].querySelectorAll('.text-lines p')).map((p) => p.textContent),
+    ).toEqual(['Dear resident,', 'Your permit is approved.']);
+    expect(pages[1].textContent).toContain('This page has no text.');
+    expect(el().textContent).toContain('8 words on 3 pages');
+  });
+
+  it('states the status in words and when the document will be deleted', async () => {
+    await openReady();
+
+    const meta = el().querySelector('.meta')!.textContent!;
+    expect(meta).toContain('Ready for review');
+    expect(meta).toContain('Deleted after');
+    expect(meta).toContain('Jan 27, 2027');
+  });
+
+  it('renders page images with pdf.js only when asked, with page navigation', async () => {
+    await openReady();
+    expect(open).not.toHaveBeenCalled();
+
+    const pagesRadio = el().querySelector<HTMLInputElement>('input[value="pages"]')!;
+    pagesRadio.click();
+    await fixture.whenStable();
+    http.expectOne('/api/v1/documents/11/file').flush(new ArrayBuffer(8));
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    expect(open).toHaveBeenCalledOnce();
+    expect(render).toHaveBeenLastCalledWith(1, expect.any(HTMLCanvasElement), expect.any(Number));
+    const canvas = el().querySelector('canvas')!;
+    expect(canvas.getAttribute('role')).toBe('img');
+    expect(canvas.getAttribute('aria-label')).toContain('Page 1 of 3 of permit letter.pdf');
+    expect(button('Previous page').getAttribute('aria-disabled')).toBe('true');
+
+    button('Next page').click();
+    await fixture.whenStable();
+
+    expect(render).toHaveBeenLastCalledWith(2, expect.any(HTMLCanvasElement), expect.any(Number));
+    expect(canvas.getAttribute('aria-label')).toContain('Page 2 of 3');
+  });
+
+  it('keeps the text available when the page images cannot be shown', async () => {
+    open.mockRejectedValue(new Error('bad pdf'));
+    await openReady();
+
+    el().querySelector<HTMLInputElement>('input[value="pages"]')!.click();
+    await fixture.whenStable();
+    http.expectOne('/api/v1/documents/11/file').flush(new ArrayBuffer(8));
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    expect(el().querySelector('[role="alert"]')!.textContent).toContain(
+      'The extracted text is still available.',
+    );
+  });
+
+  it('waits for processing, then loads the text and announces it', async () => {
+    fakeIntervals();
+    await openDocument(summary({ status: 'Processing' }));
+    http.expectNone('/api/v1/documents/11/text');
+    expect(el().textContent).toContain('The text is being extracted.');
+
+    await vi.advanceTimersByTimeAsync(2000);
+    http.expectOne('/api/v1/documents/11').flush(summary());
+    await fixture.whenStable();
+
+    expect(status()).toBe('Text extracted: 3 pages.');
+    http.expectOne('/api/v1/documents/11/text').flush(text);
+    await fixture.whenStable();
+    expect(el().querySelectorAll('.text-page').length).toBe(3);
+  });
+
+  it('explains a failure and lets the user process the document again', async () => {
+    fakeIntervals();
+    await openDocument(
+      summary({ status: 'Failed', failureReason: 'The PDF could not be read. It may be damaged.' }),
+    );
+    http.expectNone('/api/v1/documents/11/text');
+    expect(el().textContent).toContain('The PDF could not be read. It may be damaged.');
+
+    button('Process again').click();
+    await fixture.whenStable();
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/documents/11/reprocess' })
+      .flush(summary({ status: 'Uploaded' }));
+    await fixture.whenStable();
+
+    expect(status()).toBe('permit letter.pdf queued for processing again.');
+    expect(el().querySelector('.meta')!.textContent).toContain('Waiting to be processed');
+    fixture.destroy();
+  });
+
+  it('does not offer deletion to staff', async () => {
+    await openReady();
+
+    expect(button('Delete document')).toBeUndefined();
+  });
+
+  it('asks a supervisor to confirm before deleting, then returns to the request', async () => {
+    supervisor.set(true);
+    await openReady();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    button('Delete document').click();
+    await fixture.whenStable();
+    http.expectNone({ method: 'DELETE' });
+    const confirm = button('Yes, delete permanently');
+    expect(document.activeElement).toBe(confirm);
+    expect(confirm.getAttribute('aria-describedby')).toBe('delete-warning');
+
+    confirm.click();
+    await fixture.whenStable();
+    http.expectOne({ method: 'DELETE', url: '/api/v1/documents/11' }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(['/requests', 7], {
+      state: { documentDeleted: 'permit letter.pdf' },
+    });
+  });
+
+  it('returns focus to the delete button when deletion is cancelled', async () => {
+    supervisor.set(true);
+    await openReady();
+
+    button('Delete document').click();
+    await fixture.whenStable();
+    button('Cancel').click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(button('Delete document'));
+  });
+
+  it('says so when the document does not exist', async () => {
+    fixture.componentRef.setInput('id', '404');
+    await fixture.whenStable();
+    http
+      .expectOne('/api/v1/documents/404')
+      .flush({ title: 'Not found', status: 404 }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect(el().querySelector('[role="alert"]')!.textContent).toContain(
+      'This document does not exist.',
+    );
+  });
+});

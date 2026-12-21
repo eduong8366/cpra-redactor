@@ -111,9 +111,10 @@ Identity tables (`AspNetUsers` and related) hold users and roles.
 | `RecordsRequest` | Id, RequestNumber (unique), Description, ReceivedDate, DeadlineRuleId FK, DeterminationDueDate, ExtendedDueDate?, ExtensionReason?, Status, CreatedByUserId, RowVersion | Due dates are computed and stored, and recomputed if the rule or holidays change before determination |
 | `DeadlineRule` | Id, Name, InitialDays, ExtensionDays, DayType, RollForwardNonBusiness, EffectiveFrom, EffectiveTo?, Citation, Notes | Effective-dated |
 | `Holiday` | Date (PK with Jurisdiction), Name, Jurisdiction | |
-| `Document` | Id, RequestId FK, OriginalFileName, StorageKey, Sha256, PageCount, Status (Uploaded/Processing/ReadyForReview/InReview/Submitted/Approved/Returned/Exported/Failed), AiIncomplete flag, UploadedByUserId, UploadedAt, PurgeAfter, RowVersion | |
-| `DocumentPage` | DocumentId+PageNumber PK, Width, Height, Rotation | |
-| `DocumentWord` | Id bigint, DocumentId, PageNumber, LineIndex, Text, CharStart, CharEnd, X0, Y0, X1, Y1 | Index on (DocumentId, CharStart). Letter boxes are stored as a compressed blob per page (`DocumentPageGlyphs`) to keep row counts manageable |
+| `Document` | Id, RequestId FK, OriginalFileName, StorageKey, Sha256, SizeBytes, PageCount, Status (Uploaded/Processing/ReadyForReview/InReview/Submitted/Approved/Returned/Exported/Failed), FailureReason, AiIncomplete flag, UploadedByUserId, UploadedAt, ProcessedAt, PurgeAfter, RowVersion | |
+| `DocumentText` | DocumentId PK, Text | The canonical text, stored once (ADR 0006) |
+| `DocumentPage` | DocumentId+PageNumber PK, Width, Height, Rotation, CharStart, CharEnd, LetterBoxes | Letter boxes are one compressed blob per page, to keep row counts manageable (ADR 0006) |
+| `DocumentWord` | Id bigint, DocumentId, PageNumber, LineIndex, CharStart, CharEnd, X0, Y0, X1, Y1 | Index on (DocumentId, CharStart). No text column: the word is a slice of `DocumentText` |
 | `DetectionRun` | Id, DocumentId, Kind (Rules/Llm), RulesVersion, Provider, Model, PromptVersion, StartedAt, CompletedAt, Status, ChunkCount, FailedChunks, InputTokens, OutputTokens, EstCostUsd | |
 | `Category` | Code PK, DisplayName, Description, Layer (Rule/Llm/Both) | SSN, PHONE, EMAIL, PERSON_NAME, HOME_ADDRESS, MEDICAL, DOB, DL_NUMBER, FINANCIAL_ACCT, … |
 | `Suggestion` | Id, DocumentId, DetectionRunId? (null for manual), ParentSuggestionId?, Source (Rule/Llm/Manual), CategoryCode FK, CharStart, CharEnd, Reason, Confidence?, Status (Pending/Accepted/Rejected), DecidedByUserId?, DecidedAt?, RowVersion | Stores **offsets, not the sensitive text**. The text is read from the document when needed |
@@ -121,7 +122,7 @@ Identity tables (`AspNetUsers` and related) hold users and roles.
 | `Approval` | Id, DocumentId, SupervisorUserId, Decision (Approved/Returned), Comment, DecidedAt | Any suggestion change after approval resets it. Optional separation-of-duties rule: the approver must differ from the last reviewer |
 | `Export` | Id, DocumentId, ApprovalId FK, StorageKey, Sha256, CreatedByUserId, CreatedAt, VerificationPassed, VerificationReportJson | Download is blocked unless verification passed |
 | `AuditEvent` | Id bigint, OccurredAtUtc, ActorUserId, ActorRole, Action, EntityType, EntityId, RequestId?, DocumentId?, DetailsJson, CorrelationId, PrevHash, Hash | **Append-only**: the app's database login has INSERT and SELECT only, a trigger blocks UPDATE and DELETE, and a SHA-256 hash chain makes tampering evident (with a verification endpoint). DetailsJson never contains the sensitive text |
-| `ProcessingJob` | Id, DocumentId, Type, Status, Attempts, NextAttemptAt, LastError | Database-backed queue |
+| `ProcessingJob` | Id, DocumentId, Type, Status, Attempts, NextAttemptAt, LockedUntil, LastError, CreatedAt, CompletedAt | Database-backed queue, claimed with READPAST and a lease (ADR 0006) |
 | `LlmCacheEntry` | Key (hash) PK, ResponseJson, CreatedAt | Purged with documents |
 | *(v2)* `CorpusSource` | Id, Title, Url, RetrievedAt, License/Notes | |
 | *(v2)* `CorpusChunk` | Id, SourceId FK, SectionNumber, Heading, Text, Embedding `VECTOR(1536)`, TokenCount | |
