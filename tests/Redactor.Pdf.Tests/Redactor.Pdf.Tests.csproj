@@ -17,10 +17,15 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Shouldly" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Redactor.Infrastructure\Redactor.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\TestPdfs.cs" Link="Shared\TestPdfs.cs" />
   </ItemGroup>
 
 </Project>
