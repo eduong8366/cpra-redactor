@@ -1,11 +1,10 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Shouldly;
+using Redactor.Api.IntegrationTests.Infrastructure;
 
 namespace Redactor.Api.IntegrationTests;
 
-public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiTestGroup.Name)]
+public sealed class HealthEndpointTests(ApiFactory factory)
 {
     [Theory]
     [InlineData("/health/live")]
@@ -13,9 +12,9 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     [InlineData("/api/v1/ping")]
     public async Task Endpoint_returns_ok(string path)
     {
-        using var client = factory.CreateClient();
+        using var client = factory.CreateApiClient();
 
-        var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+        var response = await client.GetAsync(path);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
@@ -23,9 +22,9 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Unknown_api_route_returns_404_not_spa_shell()
     {
-        using var client = factory.CreateClient();
+        using var client = factory.CreateApiClient();
 
-        var response = await client.GetAsync(new Uri("/api/v1/does-not-exist", UriKind.Relative));
+        var response = await client.GetAsync("/api/v1/does-not-exist");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
