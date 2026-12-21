@@ -48,7 +48,7 @@ Each milestone ends with a working demo.
 
 ## Open issues
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers in CI, so the first CI run of S2 is the first time they run against the container image (`mssql/server:2022-latest`). Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The GitHub remote is not created yet. When ready: `gh repo create cpra-redactor --public --source . --push`. Until then CI has not run on any of this; merge `s02-auth-audit` to `main` once it passes.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. Merge `s02-auth-audit` to `main` once CI passes.
 - The CPRA deadline rule may have changed to business days (AB 1821, reported Nov 2026). Verify it in S3.
 - `EnableRetryOnFailure` is off: the explicit transactions in the audit log and request service must first be wrapped in an execution strategy. Needed for Azure SQL (S12).
 - The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Consider in S9 or S12.
