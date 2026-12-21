@@ -1,0 +1,30 @@
+<a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__name" routerLink="/">{{ appName }}</a>
+    <nav aria-label="Primary">
+      <ul class="nav-list">
+        <li>
+          <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }"
+             ariaCurrentWhenActive="page">Home</a>
+        </li>
+        <li>
+          <a routerLink="/status" routerLinkActive="is-active" ariaCurrentWhenActive="page">System status</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="notice" role="note">
+  <strong>Demo:</strong> synthetic data only. Suggestions are not legal advice; a person makes every redaction decision.
+</div>
+
+<main id="main-content" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <p>Portfolio project. Not affiliated with any government agency. Source licensed under AGPL-3.0.</p>
+</footer>

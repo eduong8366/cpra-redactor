@@ -1,0 +1,25 @@
+<h1>System status</h1>
+
+<table class="status-table">
+  <caption class="visually-hidden">Status of application components</caption>
+  <thead>
+    <tr>
+      <th scope="col">Component</th>
+      <th scope="col">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">API</th>
+      <td>
+        <!-- Status is conveyed by text, with the icon as decoration (WCAG 1.4.1 Use of Color). -->
+        <span class="state" [class]="'state state--' + api()" role="status" aria-live="polite">
+          <span aria-hidden="true" class="state__icon">{{ api() === 'ok' ? '✔' : api() === 'error' ? '✖' : '…' }}</span>
+          {{ label(api()) }}
+        </span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<button type="button" (click)="check()" [disabled]="api() === 'checking'">Check again</button>

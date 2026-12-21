@@ -1,0 +1,44 @@
+.status-table {
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+
+  th,
+  td {
+    border: 1px solid var(--color-border);
+    padding: 0.5rem 1rem;
+    text-align: left;
+  }
+}
+
+.state {
+  font-weight: 600;
+
+  &--ok {
+    color: var(--color-success);
+  }
+
+  &--error {
+    color: var(--color-error);
+  }
+
+  &__icon {
+    margin-right: 0.25rem;
+  }
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--color-link);
+  border-radius: 4px;
+  background: var(--color-link);
+  color: #fff;
+  cursor: pointer;
+
+  &:disabled {
+    background: #fff;
+    color: #5c5c5c;
+    border-color: #757575;
+    cursor: not-allowed;
+  }
+}
