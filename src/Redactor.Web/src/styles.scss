@@ -821,22 +821,24 @@ h3 {
 .overlay-box {
   position: absolute;
   padding: 0;
-  border: 2px dashed #1b1b1b;
+  border: 0;
+  // Outside the box, so the value underneath stays readable through the pattern.
+  outline: 2px dashed #1b1b1b;
+  outline-offset: 1px;
   cursor: pointer;
 
   &--Accepted {
-    border-style: solid;
-    border-width: 3px;
+    outline-style: solid;
   }
 
   &--Rejected {
-    border-style: dotted;
+    outline-style: dotted;
     opacity: 0.55;
   }
 
+  // A ring beyond the status outline, so both stay visible.
   &--selected {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-focus);
   }
 }
 

@@ -254,7 +254,9 @@ export class DocumentView {
       const pdf = this.pdf();
       const page = this.page();
       if (canvas && pdf) {
-        const width = Math.min(canvas.parentElement?.clientWidth || maxPageWidth, maxPageWidth);
+        // Measured on the column, not the stage around the canvas, which shrinks to fit the canvas.
+        const column = canvas.closest<HTMLElement>('.page-canvas')?.clientWidth;
+        const width = Math.min(column || maxPageWidth, maxPageWidth);
         pdf.render(page, canvas, width).then(
           (geometry) => {
             if (geometry.pageNumber === this.page()) {
