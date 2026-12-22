@@ -2,8 +2,8 @@
   "run": {
     "name": "rules-only-dev",
     "mode": "rules-only",
-    "createdUtc": "2026-12-22T00:24:48.2290036Z",
-    "gitCommit": "1b587c84a6246f7fb0222d6bf905adaa5e678be9",
+    "createdUtc": "2026-12-22T00:31:24.4820121Z",
+    "gitCommit": "d137aa91d3a68428b6dbb5bef0261029af4d5d44",
     "gitDirty": false,
     "split": "dev",
     "datasetSha256": "8b367fe87cc02bfdad34b1b741fd5f4705bff4b68b0ab82fd2af50143a316432",
@@ -4962,7 +4962,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "916-555-0118",
       "labelIds": [
         "dev-010-16"
@@ -5182,7 +5182,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "916-555-0118",
       "labelIds": [
         "dev-020-16"
@@ -5402,7 +5402,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "916.555.0118",
       "labelIds": [
         "dev-030-16"
@@ -5622,7 +5622,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "(916) 555-0118",
       "labelIds": [
         "dev-040-16"
@@ -5842,7 +5842,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "916.555.0118",
       "labelIds": [
         "dev-050-16"
@@ -6062,7 +6062,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "(916) 555-0118",
       "labelIds": [
         "dev-060-16"
@@ -6282,7 +6282,7 @@
       "category": "PHONE",
       "detector": "rule:phone",
       "kind": "HardNegative",
-      "confidence": 0.8,
+      "confidence": 0.9,
       "text": "(916) 555-0118",
       "labelIds": [
         "dev-070-16"

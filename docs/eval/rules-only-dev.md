@@ -7,9 +7,9 @@ Written by `tools/Redactor.Eval`. The documents and labels are synthetic ([label
 | Mode | rules-only, rule set `rules-1` |
 | Split | `dev`: 70 documents, 91 pages, 690 sensitive and 399 released labels |
 | Dataset SHA-256 | `8b367fe87cc02bfdad34b1b741fd5f4705bff4b68b0ab82fd2af50143a316432` |
-| Commit | `1b587c84a6246f7fb0222d6bf905adaa5e678be9` |
+| Commit | `d137aa91d3a68428b6dbb5bef0261029af4d5d44` |
 | Extractor | PdfPig 0.1.16: nearest-neighbour words, Docstrum blocks, unsupervised reading order |
-| Date | 2026-12-22 00:24 UTC (2.3 s) |
+| Date | 2026-12-22 00:31 UTC (2.3 s) |
 
 ## Summary
 
