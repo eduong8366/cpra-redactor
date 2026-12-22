@@ -10,6 +10,7 @@ import {
   Suggestion,
   SuggestionDecision,
   SuggestionList,
+  WorkflowState,
 } from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { DocumentView } from './document-view';
@@ -38,6 +39,21 @@ const categories = [
   { code: 'PERSON_NAME', displayName: 'Name of a private person' },
   { code: 'MEDICAL', displayName: 'Medical information' },
 ];
+
+const workflowState: WorkflowState = {
+  documentId: 11,
+  status: 'InReview',
+  submittedByUserName: null,
+  submittedAtUtc: null,
+  pending: 1,
+  canSubmit: false,
+  canDecide: false,
+  cannotApproveReason: null,
+  canReturn: false,
+  canExport: false,
+  approvals: [],
+  exports: [],
+};
 
 function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
@@ -169,6 +185,10 @@ describe('Document view', () => {
     // Loaded whenever a document is open for review; most tests do not care about it.
     for (const request of http.match('/api/v1/categories')) {
       request.flush(categories);
+    }
+    // The approval panel loads its state once the suggestions are shown; it has its own tests.
+    for (const request of http.match((r) => r.url.endsWith('/workflow'))) {
+      request.flush(workflowState);
     }
     http.verify();
   });

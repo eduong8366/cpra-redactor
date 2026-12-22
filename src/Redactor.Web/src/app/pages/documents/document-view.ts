@@ -18,6 +18,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, filter, Observable, Subscription, switchMap, timer } from 'rxjs';
 import {
   CategoryOption,
+  DocumentStatus,
   DocumentSummary,
   DocumentText,
   ManualRedaction as ManualRedactionBody,
@@ -54,6 +55,7 @@ import {
 import { ReviewKeys, reviewKeysSentence, ReviewKeySettingsForm } from './review-keys';
 import { ReviewAction, SuggestionListbox } from './suggestion-listbox';
 import { selectionRange } from './text-selection';
+import { WorkflowPanel } from './workflow-panel';
 
 const pollMs = 2000;
 const maxPageWidth = 900;
@@ -95,7 +97,14 @@ interface OverlayMark {
  */
 @Component({
   selector: 'app-document-view',
-  imports: [DatePipe, RouterLink, SuggestionListbox, ManualRedaction, ReviewKeySettingsForm],
+  imports: [
+    DatePipe,
+    RouterLink,
+    SuggestionListbox,
+    ManualRedaction,
+    ReviewKeySettingsForm,
+    WorkflowPanel,
+  ],
   templateUrl: './document-view.html',
 })
 export class DocumentView {
@@ -850,6 +859,12 @@ export class DocumentView {
       },
       error: () => this.suggestionsState.set('error'),
     });
+  }
+
+  /** After submit, approve, return or export: the status changes and decisions lock or reopen. */
+  protected onWorkflowStatus(status: DocumentStatus): void {
+    this.doc.update((doc) => (doc && doc.status !== status ? { ...doc, status } : doc));
+    this.reloadSuggestions();
   }
 
   /** After a conflict: fetches the latest decisions and keeps the selection. */
