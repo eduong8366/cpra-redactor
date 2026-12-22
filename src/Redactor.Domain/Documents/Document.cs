@@ -125,7 +125,10 @@ public sealed class Document
     public bool CanReprocess => Status is DocumentStatus.Failed or DocumentStatus.ReadyForReview;
 
     /// <summary>Suggestions can be accepted or rejected: before submission, or after a supervisor returned it.</summary>
-    public bool CanReview => Status is DocumentStatus.ReadyForReview or DocumentStatus.InReview or DocumentStatus.Returned;
+    public bool CanReview => IsOpenForReview(Status);
+
+    public static bool IsOpenForReview(DocumentStatus status) =>
+        status is DocumentStatus.ReadyForReview or DocumentStatus.InReview or DocumentStatus.Returned;
 
     /// <summary>
     /// The document status after a reviewer decision: the first decision starts the review. Shared with the

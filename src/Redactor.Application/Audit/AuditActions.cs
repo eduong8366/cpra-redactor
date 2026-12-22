@@ -18,6 +18,8 @@ public static class AuditActions
     public const string DocumentReprocessed = "document.reprocess";
     public const string DocumentDeleted = "document.delete";
     public const string DocumentPurged = "document.purge";
+    public const string SuggestionDecided = "suggestion.decide";
+    public const string SuggestionAcceptedAll = "suggestion.accept_all";
 }
 
 /// <summary>The actor role recorded for work done by the background worker rather than a signed-in user.</summary>
@@ -32,4 +34,5 @@ public static class AuditEntityTypes
     public const string RecordsRequest = "RecordsRequest";
     public const string Holiday = "Holiday";
     public const string Document = "Document";
+    public const string Suggestion = "Suggestion";
 }

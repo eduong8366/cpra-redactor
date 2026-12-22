@@ -7,6 +7,7 @@ using Redactor.Application.Requests;
 using Redactor.Domain;
 using Redactor.Domain.Deadlines;
 using Redactor.Domain.Requests;
+using Redactor.Infrastructure.Common;
 using Redactor.Infrastructure.Persistence;
 
 namespace Redactor.Infrastructure.Requests;
@@ -116,7 +117,7 @@ public sealed class RecordsRequestService(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (!TryDecodeRowVersion(command.RowVersion, out var rowVersion))
+        if (!RowVersions.TryDecode(command.RowVersion, out var rowVersion))
         {
             return MalformedRowVersion();
         }
@@ -204,7 +205,7 @@ public sealed class RecordsRequestService(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        if (!TryDecodeRowVersion(command.RowVersion, out var rowVersion))
+        if (!RowVersions.TryDecode(command.RowVersion, out var rowVersion))
         {
             return MalformedRowVersion();
         }
@@ -300,24 +301,6 @@ public sealed class RecordsRequestService(
 
     private static string ToId(int id) => id.ToString(CultureInfo.InvariantCulture);
 
-    private static bool TryDecodeRowVersion(string? value, out byte[] rowVersion)
-    {
-        rowVersion = [];
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
-
-        var buffer = new byte[8];
-        if (!Convert.TryFromBase64String(value, buffer, out var written) || written != 8)
-        {
-            return false;
-        }
-
-        rowVersion = buffer;
-        return true;
-    }
-
     private IQueryable<RequestRow> Project(IQueryable<RecordsRequest> requests) =>
         from r in requests
         join rule in db.DeadlineRules on r.DeadlineRuleId equals rule.Id
@@ -341,7 +324,7 @@ public sealed class RecordsRequestService(
             row.CreatedByUserName,
             DateTime.SpecifyKind(r.CreatedAtUtc, DateTimeKind.Utc),
             DateTime.SpecifyKind(r.UpdatedAtUtc, DateTimeKind.Utc),
-            Convert.ToBase64String(r.RowVersion),
+            RowVersions.Encode(r.RowVersion),
             new RequestDeadlineDto(
                 row.RuleCode,
                 row.DayType,

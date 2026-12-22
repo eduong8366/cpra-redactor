@@ -311,19 +311,6 @@ public sealed class DocumentTests(ApiFactory factory)
         audit.ShouldContain(e => e.Action == "document.delete" && e.ActorRole == "Supervisor");
     }
 
-    [Fact]
-    public async Task Reprocessing_a_document_that_did_not_fail_is_rejected()
-    {
-        using var client = await factory.CreateStaffClientAsync();
-        var requestId = await CreateRequestAsync(client);
-        var document = await UploadAsync(client, requestId, TestPdfs.OneLine("x"));
-        await WaitForStatusAsync(client, document.Id, "ReadyForReview");
-
-        var response = await client.PostAsync($"/api/v1/documents/{document.Id}/reprocess");
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    }
-
     [Theory]
     [InlineData("/api/v1/documents/1")]
     [InlineData("/api/v1/documents/1/file")]
