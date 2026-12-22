@@ -10,6 +10,7 @@
     <Project Path="tests/Redactor.Api.IntegrationTests/Redactor.Api.IntegrationTests.csproj" />
     <Project Path="tests/Redactor.Detection.Tests/Redactor.Detection.Tests.csproj" />
     <Project Path="tests/Redactor.Domain.Tests/Redactor.Domain.Tests.csproj" />
+    <Project Path="tests/Redactor.Eval.Tests/Redactor.Eval.Tests.csproj" />
     <Project Path="tests/Redactor.Pdf.Tests/Redactor.Pdf.Tests.csproj" />
     <Project Path="tests/Redactor.SyntheticData.Tests/Redactor.SyntheticData.Tests.csproj" />
   </Folder>
