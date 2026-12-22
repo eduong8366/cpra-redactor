@@ -11,12 +11,17 @@ import { ReviewRow, statusSymbols, statusWords } from './review-model';
 
 export type ReviewAction = 'accept' | 'reject' | 'undo';
 
-const actionKeys: Record<string, ReviewAction> = { a: 'accept', r: 'reject', u: 'undo' };
+const defaultKeys = new Map<string, ReviewAction>([
+  ['a', 'accept'],
+  ['r', 'reject'],
+  ['u', 'undo'],
+]);
 
 /**
  * The suggestions as a single-select listbox with a roving tabindex: one Tab stop, arrow keys, Home and
- * End move the selection, and selection follows focus. A, R and U act on the selected suggestion; they
- * only work while the list has focus (WCAG 2.1.4), and S8 makes them configurable.
+ * End move the selection, and selection follows focus. Single keys (A, R and U unless the reviewer
+ * changed them) act on the selected suggestion; they only work while the list has focus and can be
+ * turned off or remapped (WCAG 2.1.4).
  */
 @Component({
   selector: 'app-suggestion-listbox',
@@ -68,6 +73,8 @@ export class SuggestionListbox {
   readonly describedBy = input<string | null>(null);
   /** False when the document is no longer open for review: the action keys do nothing. */
   readonly actionsEnabled = input(true);
+  /** Lowercase key → action; empty when the reviewer turned single-key shortcuts off. */
+  readonly keys = input<ReadonlyMap<string, ReviewAction>>(defaultKeys);
   readonly action = output<{ id: number; action: ReviewAction }>();
 
   protected readonly words = statusWords;
@@ -141,7 +148,7 @@ export class SuggestionListbox {
         target = rows.length - 1;
         break;
       default: {
-        const action = event.shiftKey ? undefined : actionKeys[event.key.toLowerCase()];
+        const action = event.shiftKey ? undefined : this.keys().get(event.key.toLowerCase());
         if (action) {
           event.preventDefault();
           if (this.actionsEnabled()) {

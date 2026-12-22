@@ -25,8 +25,19 @@ function geometry(pageNumber: number): PageGeometry {
       width: (x1 - x0) / 612,
       height: (y1 - y0) / 792,
     }),
+    toPoints: (f) => ({
+      x0: f.left * 612,
+      y0: 792 - (f.top + f.height) * 792,
+      x1: (f.left + f.width) * 612,
+      y1: 792 - f.top * 792,
+    }),
   };
 }
+
+const categories = [
+  { code: 'PERSON_NAME', displayName: 'Name of a private person' },
+  { code: 'MEDICAL', displayName: 'Medical information' },
+];
 
 function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
@@ -133,6 +144,7 @@ describe('Document view', () => {
   const open = vi.fn<PdfRenderer['open']>();
 
   beforeEach(() => {
+    localStorage.clear();
     supervisor.set(false);
     render.mockReset().mockImplementation((page) => Promise.resolve(geometry(page)));
     open.mockReset().mockResolvedValue({ pageCount: 3, render, destroy: () => Promise.resolve() });
@@ -154,6 +166,10 @@ describe('Document view', () => {
   afterEach(() => {
     (fixture.nativeElement as HTMLElement).remove();
     vi.useRealTimers();
+    // Loaded whenever a document is open for review; most tests do not care about it.
+    for (const request of http.match('/api/v1/categories')) {
+      request.flush(categories);
+    }
     http.verify();
   });
 
@@ -176,6 +192,10 @@ describe('Document view', () => {
     await openDocument();
     http.expectOne('/api/v1/documents/11/text').flush(text);
     http.expectOne('/api/v1/documents/11/suggestions').flush(list);
+    await fixture.whenStable();
+    for (const request of http.match('/api/v1/categories')) {
+      request.flush(categories);
+    }
     await fixture.whenStable();
   }
 
@@ -660,5 +680,252 @@ describe('Document view', () => {
     expect(el().querySelector('[role="alert"]')!.textContent).toContain(
       'This document does not exist.',
     );
+  });
+
+  // --- Manual redactions and shortcuts (S8) ---
+
+  const manual = suggestion({
+    id: 40,
+    category: 'PERSON_NAME',
+    categoryName: 'Name of a private person',
+    source: 'Manual',
+    detectorId: 'manual:text',
+    charStart: 5,
+    charEnd: 13,
+    segments: [{ start: 5, end: 13 }],
+    reason: 'Selected in the text by a reviewer.',
+    confidence: null,
+    status: 'Accepted',
+    decidedByUserName: 'staff@demo.test',
+    decidedAtUtc: '2027-01-20T18:00:00Z',
+    rowVersion: 'AAAAAAAAC9E=',
+  });
+
+  async function type(selector: string, value: string): Promise<void> {
+    const input = el().querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  async function choose(selector: string, value: string): Promise<void> {
+    const select = el().querySelector<HTMLSelectElement>(selector)!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  it('finds text the rules missed and adds it as an accepted redaction', async () => {
+    await openReady(review());
+
+    await type('#manual-query', 'RESIDENT');
+    const boxes = el().querySelectorAll<HTMLInputElement>('.manual-match-list input');
+    expect(boxes.length).toBe(1);
+    expect(boxes[0].checked).toBe(true);
+    expect(el().querySelector('.manual-match-list')!.textContent).toContain('Page 1');
+    await choose('#manual-category', 'PERSON_NAME');
+
+    el().querySelector<HTMLFormElement>('.manual-form')!.requestSubmit();
+    await fixture.whenStable();
+    const req = http.expectOne({ method: 'POST', url: '/api/v1/documents/11/suggestions' });
+    expect(req.request.body).toEqual({ category: 'PERSON_NAME', ranges: [{ start: 5, end: 13 }] });
+    req.flush(decision([manual], { total: 4, pending: 3, accepted: 1, rejected: 0 }));
+    await fixture.whenStable();
+
+    expect(status()).toBe(
+      'Added a redaction as Name of a private person, accepted. It is item 1 in the list.',
+    );
+    expect(options().length).toBe(4);
+    expect(optionText(0)).toContain('resident');
+    expect(options()[0].getAttribute('aria-selected')).toBe('true');
+    expect(el().querySelector('.review-detail')!.textContent).toContain('How it was added');
+    expect(el().querySelector<HTMLInputElement>('#manual-query')!.value).toBe('');
+  });
+
+  it('says what is missing before adding a redaction', async () => {
+    await openReady(review());
+
+    el().querySelector<HTMLFormElement>('.manual-form')!.requestSubmit();
+    await fixture.whenStable();
+
+    const summaryBox = el().querySelector('.manual-panel .error-summary')!;
+    expect(summaryBox.textContent).toContain('Enter the text to redact.');
+    expect(summaryBox.textContent).toContain('Choose a category.');
+    expect(document.activeElement).toBe(summaryBox);
+
+    await type('#manual-query', 'nowhere in the text');
+    el().querySelector<HTMLFormElement>('.manual-form')!.requestSubmit();
+    await fixture.whenStable();
+    expect(el().querySelector('.manual-panel .error-summary')!.textContent).toContain(
+      'The text was not found.',
+    );
+    http.expectNone({ method: 'POST', url: '/api/v1/documents/11/suggestions' });
+  });
+
+  it('shows the reason when the text is already marked', async () => {
+    await openReady(review());
+    await type('#manual-query', 'resident');
+    await choose('#manual-category', 'PERSON_NAME');
+
+    el().querySelector<HTMLFormElement>('.manual-form')!.requestSubmit();
+    await fixture.whenStable();
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/documents/11/suggestions' })
+      .flush(
+        { title: 'Already marked', detail: 'That text is already a suggestion in this category.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+
+    expect(el().querySelector('.review-panel [role="alert"]')!.textContent).toContain(
+      'Already marked. That text is already a suggestion in this category.',
+    );
+  });
+
+  it('removes a manual redaction and moves to the next item', async () => {
+    await openReady(suggestionList([manual, permit]));
+    await focusOption(0);
+
+    expect(button('Remove this redaction')).toBeTruthy();
+    button('Remove this redaction').click();
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/suggestions/40');
+    expect(req.request.params.get('rowVersion')).toBe('AAAAAAAAC9E=');
+    req.flush({
+      updated: [],
+      skipped: 0,
+      documentStatus: 'InReview',
+      progress: { total: 1, pending: 1, accepted: 0, rejected: 0 },
+    });
+    await settle();
+
+    expect(options().length).toBe(1);
+    expect(status()).toBe('Removed item 1, the redaction you added. Now on item 1.');
+    expect(document.activeElement).toBe(options()[0]);
+  });
+
+  it('offers no remove button for a rule suggestion', async () => {
+    await openReady(review());
+    await focusOption(0);
+
+    expect(button('Remove this redaction')).toBeUndefined();
+  });
+
+  it('lets the reviewer turn single-key shortcuts off', async () => {
+    await openReady(review());
+    el().querySelector<HTMLInputElement>('#keys-enabled')!.click();
+    await fixture.whenStable();
+    el().querySelector<HTMLFormElement>('.key-settings form')!.requestSubmit();
+    await fixture.whenStable();
+
+    expect(el().querySelector('#review-keys')!.textContent).toContain(
+      'Single-key shortcuts are off',
+    );
+    await focusOption(0);
+    await press('a');
+    http.expectNone({ method: 'PATCH', url: '/api/v1/suggestions/1' });
+    expect(JSON.parse(localStorage.getItem('redactor.review-keys.v1')!).enabled).toBe(false);
+  });
+
+  it('lets the reviewer remap the shortcuts and refuses clashing keys', async () => {
+    await openReady(review());
+    await type('#key-accept', 'r');
+    el().querySelector<HTMLFormElement>('.key-settings form')!.requestSubmit();
+    await fixture.whenStable();
+    expect(el().querySelector('.key-settings .error-summary')!.textContent).toContain(
+      'Reject and Accept need different keys.',
+    );
+
+    await type('#key-accept', 'k');
+    el().querySelector<HTMLFormElement>('.key-settings form')!.requestSubmit();
+    await fixture.whenStable();
+    expect(el().querySelector('#review-keys')!.textContent).toContain('Press K to accept');
+
+    await focusOption(0);
+    await press('a');
+    http.expectNone({ method: 'PATCH', url: '/api/v1/suggestions/1' });
+    await press('k');
+    const req = http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/1' });
+    expect(req.request.body.status).toBe('Accepted');
+    req.flush(decision([{ ...permit, status: 'Accepted' }], progressOf([permit])));
+    await fixture.whenStable();
+  });
+
+  it('draws a redaction box with the keyboard and sends it in PDF points', async () => {
+    await openReady(review());
+    await showPages();
+
+    button('Draw a redaction box').click();
+    await settle();
+    const box = el().querySelector<HTMLElement>('#draft-box')!;
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('role')).toBe('application');
+    expect(el().querySelector('#draft-position')!.textContent).toBe(
+      'Box on page 1: 35% from the left, 45% from the top, 30% wide and 5% high.',
+    );
+
+    await press('ArrowRight');
+    await press('ArrowDown');
+    box.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }),
+    );
+    await fixture.whenStable();
+    expect(el().querySelector('#draft-position')!.textContent).toBe(
+      'Box on page 1: 36% from the left, 46% from the top, 30% wide and 6% high.',
+    );
+
+    // Enter without a category says so and moves focus to the category.
+    await press('Enter');
+    await settle();
+    expect(el().querySelector('.draw-form')!.textContent).toContain('Choose a category');
+    expect(document.activeElement!.id).toBe('draw-category');
+
+    await choose('#draw-category', 'MEDICAL');
+    box.focus();
+    await press('Enter');
+    const req = http.expectOne({ method: 'POST', url: '/api/v1/documents/11/suggestions' });
+    const area = req.request.body.area;
+    expect(req.request.body.category).toBe('MEDICAL');
+    expect(area.pageNumber).toBe(1);
+    expect(area.x0).toBeCloseTo(0.36 * 612);
+    expect(area.x1).toBeCloseTo(0.66 * 612);
+    expect(area.y1).toBeCloseTo(792 - 0.46 * 792);
+    expect(area.y0).toBeCloseTo(792 - 0.52 * 792);
+    req.flush(
+      decision(
+        [
+          {
+            ...manual,
+            id: 41,
+            category: 'MEDICAL',
+            categoryName: 'Medical information',
+            detectorId: 'manual:area',
+            segments: [],
+            charStart: 0,
+            charEnd: 0,
+            regions: [{ pageNumber: 1, ...area }],
+          },
+        ],
+        { total: 4, pending: 3, accepted: 1, rejected: 0 },
+      ),
+    );
+    await settle();
+
+    expect(el().querySelector('#draft-box')).toBeNull();
+    expect(document.activeElement!.id).toBe('draw-toggle');
+    expect(status()).toContain('Added a redaction as Medical information, accepted.');
+    expect(optionText(0)).toContain('Box with no text');
+  });
+
+  it('cancels drawing with Escape and returns focus to the draw button', async () => {
+    await openReady(review());
+    await showPages();
+    button('Draw a redaction box').click();
+    await settle();
+
+    await press('Escape');
+    await settle();
+    expect(el().querySelector('#draft-box')).toBeNull();
+    expect(document.activeElement!.id).toBe('draw-toggle');
   });
 });

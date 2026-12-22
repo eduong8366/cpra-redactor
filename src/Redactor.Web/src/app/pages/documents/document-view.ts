@@ -17,11 +17,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, filter, Observable, Subscription, switchMap, timer } from 'rxjs';
 import {
+  CategoryOption,
   DocumentSummary,
   DocumentText,
+  ManualRedaction as ManualRedactionBody,
   SuggestionDecision,
   SuggestionList,
   SuggestionStatus,
+  TextRange,
 } from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { toProblem } from '../../core/problem';
@@ -31,10 +34,12 @@ import {
   formatBytes,
   isProcessing,
 } from './documents.service';
+import { ManualRedaction, ManualTextRequest } from './manual-redaction';
 import { PageFraction, PageGeometry, PdfHandle, PdfRenderer } from './pdf-renderer';
 import {
   applyUpdates,
   categoryStyle,
+  insertSuggestions,
   CategoryStyle,
   nextPendingIndex,
   pendingText,
@@ -46,10 +51,16 @@ import {
   statusWords,
   textPages,
 } from './review-model';
+import { ReviewKeys, reviewKeysSentence, ReviewKeySettingsForm } from './review-keys';
 import { ReviewAction, SuggestionListbox } from './suggestion-listbox';
+import { selectionRange } from './text-selection';
 
 const pollMs = 2000;
 const maxPageWidth = 900;
+/** Keyboard steps for the redaction box, as fractions of the page. */
+const boxStep = 0.01;
+const minBox = 0.01;
+const defaultBox: PageFraction = { left: 0.35, top: 0.45, width: 0.3, height: 0.05 };
 
 type View = 'text' | 'pages';
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
@@ -79,7 +90,7 @@ interface OverlayMark {
  */
 @Component({
   selector: 'app-document-view',
-  imports: [DatePipe, RouterLink, SuggestionListbox],
+  imports: [DatePipe, RouterLink, SuggestionListbox, ManualRedaction, ReviewKeySettingsForm],
   templateUrl: './document-view.html',
 })
 export class DocumentView {
@@ -89,6 +100,7 @@ export class DocumentView {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly auth = inject(AuthService);
+  protected readonly reviewKeys = inject(ReviewKeys);
 
   /** Route parameter. */
   readonly id = input.required<string>();
@@ -121,6 +133,38 @@ export class DocumentView {
   protected readonly selectedId = signal<number | null>(null);
   protected readonly deciding = signal(false);
   protected readonly reviewError = signal<string | null>(null);
+
+  protected readonly categories = signal<CategoryOption[]>([]);
+  /** The last text selected in the extracted text view. */
+  protected readonly textSelection = signal<TextRange | null>(null);
+  protected readonly addingManual = signal(false);
+  protected readonly manualError = signal<string | null>(null);
+
+  /** Drawing a redaction box on the page image. */
+  protected readonly drawing = signal(false);
+  protected readonly draft = signal<PageFraction | null>(null);
+  protected readonly drawCategory = signal('');
+  protected readonly drawError = signal<string | null>(null);
+  /** Spoken after the box stops moving, so each key press is not read out. */
+  protected readonly draftAnnouncement = signal('');
+  private dragStart: { x: number; y: number } | null = null;
+  private draftTimer: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly keysSentence = computed(() => reviewKeysSentence(this.reviewKeys.settings()));
+
+  /** Every range already marked, so the search can say which matches are. */
+  protected readonly markedRanges = computed<TextRange[]>(
+    () => this.suggestions()?.suggestions.flatMap((s) => s.segments) ?? [],
+  );
+
+  protected readonly draftText = computed(() => {
+    const d = this.draft();
+    if (!d) {
+      return '';
+    }
+    const pct = (n: number) => Math.round(n * 100);
+    return `Box on page ${this.page()}: ${pct(d.left)}% from the left, ${pct(d.top)}% from the top, ${pct(d.width)}% wide and ${pct(d.height)}% high.`;
+  });
 
   protected readonly processing = computed(() => {
     const d = this.doc();
@@ -208,6 +252,8 @@ export class DocumentView {
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
   private readonly confirmButton = viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
+  private readonly textLines = viewChild<ElementRef<HTMLElement>>('textLines');
+  private readonly manualForm = viewChild(ManualRedaction);
   private poll: Subscription | null = null;
 
   constructor() {
@@ -294,7 +340,41 @@ export class DocumentView {
       });
     });
 
+    // Categories for manual redactions, once the document is open for review.
+    effect(() => {
+      if (this.canReview() && this.categories().length === 0) {
+        untracked(() =>
+          this.documents.categories().subscribe({
+            next: (c) => this.categories.set(c),
+            error: () => this.manualError.set('The categories could not be loaded.'),
+          }),
+        );
+      }
+    });
+
+    // A selection in the extracted text can become a manual redaction.
+    const onSelection = () => {
+      const container = this.textLines()?.nativeElement;
+      if (!container) {
+        return;
+      }
+      const selection = document.getSelection();
+      const range = selectionRange(container, selection);
+      if (range) {
+        this.textSelection.set(range);
+      } else if (
+        selection?.isCollapsed &&
+        selection.anchorNode &&
+        container.contains(selection.anchorNode)
+      ) {
+        this.textSelection.set(null);
+      }
+    };
+    document.addEventListener('selectionchange', onSelection);
+
     this.destroyRef.onDestroy(() => {
+      document.removeEventListener('selectionchange', onSelection);
+      clearTimeout(this.draftTimer);
       this.stopPolling();
       void this.pdf()?.destroy();
     });
@@ -374,20 +454,168 @@ export class DocumentView {
       },
       error: (e: unknown) => {
         this.deciding.set(false);
-        const p = toProblem(e);
-        if (p.status === 409) {
-          this.reviewError.set(
-            `${p.title}. ${p.detail ?? ''} The suggestions have been reloaded with the latest changes.`.replace(
-              /\s+/g,
-              ' ',
-            ),
-          );
-          this.reloadSuggestions();
-        } else {
-          this.reviewError.set(p.detail ?? p.title);
-        }
+        this.handleReviewError(e);
       },
     });
+  }
+
+  protected addManualText(request: ManualTextRequest): void {
+    this.addManual({ category: request.category, ranges: request.ranges }, () => {
+      this.manualForm()?.reset();
+      this.textSelection.set(null);
+    });
+  }
+
+  protected removeManual(id: number): void {
+    const row = this.rowById().get(id);
+    if (!row || this.deciding() || !this.canReview()) {
+      return;
+    }
+    this.deciding.set(true);
+    this.reviewError.set(null);
+    const rows = this.rows();
+    const index = rows.findIndex((r) => r.id === id);
+    this.documents.removeManual(id, row.suggestion.rowVersion).subscribe({
+      next: (result) => {
+        this.deciding.set(false);
+        this.suggestions.update(
+          (list) =>
+            list && {
+              ...list,
+              documentStatus: result.documentStatus,
+              progress: result.progress,
+              suggestions: list.suggestions.filter((s) => s.id !== id),
+            },
+        );
+        const remaining = this.rows();
+        const next = remaining[Math.min(index, remaining.length - 1)] ?? null;
+        this.selectedId.set(next?.id ?? null);
+        this.announcement.set(
+          `Removed item ${row.number}, the redaction you added.${next ? ` Now on item ${next.number}.` : ''}`,
+        );
+        afterNextRender(
+          () =>
+            (next
+              ? document.getElementById(`suggestion-option-${next.id}`)
+              : document.getElementById('manual-query')
+            )?.focus(),
+          { injector: this.injector },
+        );
+      },
+      error: (e: unknown) => {
+        this.deciding.set(false);
+        this.handleReviewError(e);
+      },
+    });
+  }
+
+  protected toggleDrawing(): void {
+    if (this.drawing()) {
+      this.cancelDrawing();
+      return;
+    }
+    this.drawing.set(true);
+    this.drawError.set(null);
+    this.draft.set({ ...defaultBox });
+    afterNextRender(() => document.getElementById('draft-box')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected cancelDrawing(): void {
+    this.drawing.set(false);
+    this.draft.set(null);
+    this.drawError.set(null);
+    afterNextRender(() => document.getElementById('draw-toggle')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected onDrawCategory(event: Event): void {
+    this.drawCategory.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected startDraw(event: PointerEvent): void {
+    const point = this.pointOnPage(event);
+    if (!point) {
+      return;
+    }
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.dragStart = point;
+    this.draft.set({ left: point.x, top: point.y, width: 0, height: 0 });
+  }
+
+  protected moveDraw(event: PointerEvent): void {
+    const point = this.dragStart && this.pointOnPage(event);
+    if (!point || !this.dragStart) {
+      return;
+    }
+    this.draft.set(boxBetween(this.dragStart, point));
+  }
+
+  protected endDraw(event: PointerEvent): void {
+    const start = this.dragStart;
+    this.dragStart = null;
+    const point = this.pointOnPage(event);
+    if (!start || !point) {
+      return;
+    }
+    const box = boxBetween(start, point);
+    // A click without a drag keeps the box where it was.
+    if (box.width < minBox || box.height < minBox) {
+      this.draft.set(this.draft()?.width ? this.draft() : { ...defaultBox });
+      return;
+    }
+    this.draft.set(box);
+    this.announceDraft();
+    document.getElementById('draw-category')?.focus();
+  }
+
+  /** Arrow keys move the box, Shift with an arrow key resizes it, Enter adds it, Escape cancels. */
+  protected onDraftKey(event: KeyboardEvent): void {
+    const d = this.draft();
+    if (!d || event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+    const dx = event.key === 'ArrowLeft' ? -boxStep : event.key === 'ArrowRight' ? boxStep : 0;
+    const dy = event.key === 'ArrowUp' ? -boxStep : event.key === 'ArrowDown' ? boxStep : 0;
+    if (dx !== 0 || dy !== 0) {
+      event.preventDefault();
+      this.draft.set(event.shiftKey ? resizeBox(d, dx, dy) : moveBox(d, dx, dy));
+      this.announceDraft();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      this.addDrawnBox();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancelDrawing();
+    }
+  }
+
+  protected addDrawnBox(): void {
+    const d = this.draft();
+    const g = this.geometry();
+    if (!d || !g || this.addingManual()) {
+      return;
+    }
+    if (this.drawCategory() === '') {
+      this.drawError.set('Choose a category for the box.');
+      afterNextRender(() => document.getElementById('draw-category')?.focus(), {
+        injector: this.injector,
+      });
+      return;
+    }
+    this.drawError.set(null);
+    this.addManual(
+      { category: this.drawCategory(), area: { pageNumber: g.pageNumber, ...g.toPoints(d) } },
+      () => {
+        this.drawing.set(false);
+        this.draft.set(null);
+        afterNextRender(() => document.getElementById('draw-toggle')?.focus(), {
+          injector: this.injector,
+        });
+      },
+    );
   }
 
   protected reprocess(): void {
@@ -442,6 +670,91 @@ export class DocumentView {
       },
       error: (e: unknown) => this.fail(e),
     });
+  }
+
+  /** Sends a manual redaction, merges the result into the list and selects what was added. */
+  private addManual(body: ManualRedactionBody, done: () => void): void {
+    const d = this.doc();
+    if (!d || this.addingManual() || !this.canReview()) {
+      return;
+    }
+    this.addingManual.set(true);
+    this.manualError.set(null);
+    this.documents.addManual(d.id, body).subscribe({
+      next: (result) => {
+        this.addingManual.set(false);
+        this.suggestions.update(
+          (list) =>
+            list && {
+              ...list,
+              documentStatus: result.documentStatus,
+              progress: result.progress,
+              suggestions: insertSuggestions(list.suggestions, result.updated),
+            },
+        );
+        this.doc.update((doc) =>
+          doc && doc.status !== result.documentStatus
+            ? { ...doc, status: result.documentStatus }
+            : doc,
+        );
+        const first = result.updated[0];
+        this.selectedId.set(first?.id ?? null);
+        const row = first ? this.rowById().get(first.id) : undefined;
+        const n = result.updated.length;
+        const what = n === 1 ? 'a redaction' : `${n} redactions`;
+        const skipped =
+          result.skipped > 0
+            ? ` ${result.skipped} already marked ${result.skipped === 1 ? 'was' : 'were'} skipped.`
+            : '';
+        this.announcement.set(
+          `Added ${what} as ${first?.categoryName ?? 'chosen'}, accepted.${skipped}${row ? ` It is item ${row.number} in the list.` : ''}`,
+        );
+        done();
+      },
+      error: (e: unknown) => {
+        this.addingManual.set(false);
+        const p = toProblem(e);
+        const field = Object.values(p.fieldErrors)[0]?.[0];
+        const message = field ?? (p.detail ? `${p.title}. ${p.detail}` : p.title);
+        // Shown next to the form that sent it.
+        ('area' in body ? this.drawError : this.manualError).set(message);
+        if (p.status === 409 && p.title !== 'Already marked') {
+          this.reloadSuggestions();
+        }
+      },
+    });
+  }
+
+  private handleReviewError(e: unknown): void {
+    const p = toProblem(e);
+    if (p.status === 409) {
+      this.reviewError.set(
+        `${p.title}. ${p.detail ?? ''} The suggestions have been reloaded with the latest changes.`.replace(
+          /\s+/g,
+          ' ',
+        ),
+      );
+      this.reloadSuggestions();
+    } else {
+      this.reviewError.set(p.detail ?? p.title);
+    }
+  }
+
+  /** The pointer position as fractions of the page, clamped to it. */
+  private pointOnPage(event: PointerEvent): { x: number; y: number } | null {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+      return null;
+    }
+    return {
+      x: clamp01((event.clientX - rect.left) / rect.width),
+      y: clamp01((event.clientY - rect.top) / rect.height),
+    };
+  }
+
+  private announceDraft(): void {
+    clearTimeout(this.draftTimer);
+    this.draftTimer = setTimeout(() => this.draftAnnouncement.set(this.draftText()), 500);
   }
 
   private applyDecision(result: SuggestionDecision): void {
@@ -593,4 +906,33 @@ export class DocumentView {
     this.poll?.unsubscribe();
     this.poll = null;
   }
+}
+
+function clamp01(n: number): number {
+  return Math.min(1, Math.max(0, n));
+}
+
+function boxBetween(a: { x: number; y: number }, b: { x: number; y: number }): PageFraction {
+  return {
+    left: Math.min(a.x, b.x),
+    top: Math.min(a.y, b.y),
+    width: Math.abs(b.x - a.x),
+    height: Math.abs(b.y - a.y),
+  };
+}
+
+function moveBox(d: PageFraction, dx: number, dy: number): PageFraction {
+  return {
+    ...d,
+    left: Math.min(1 - d.width, Math.max(0, d.left + dx)),
+    top: Math.min(1 - d.height, Math.max(0, d.top + dy)),
+  };
+}
+
+function resizeBox(d: PageFraction, dx: number, dy: number): PageFraction {
+  return {
+    ...d,
+    width: Math.min(1 - d.left, Math.max(minBox, d.width + dx)),
+    height: Math.min(1 - d.top, Math.max(minBox, d.height + dy)),
+  };
 }
