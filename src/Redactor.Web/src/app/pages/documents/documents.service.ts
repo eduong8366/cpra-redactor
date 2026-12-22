@@ -5,7 +5,9 @@ import {
   DocumentStatus,
   DocumentSummary,
   DocumentText,
+  SuggestionDecision,
   SuggestionList,
+  SuggestionStatus,
 } from '../../core/api-types';
 
 /** Matches the API's demo caps; the API enforces them, this only gives earlier feedback. */
@@ -69,6 +71,26 @@ export class DocumentsService {
 
   suggestions(id: number): Observable<SuggestionList> {
     return this.http.get<SuggestionList>(`/api/v1/documents/${id}/suggestions`);
+  }
+
+  /** Accepted, Rejected, or Pending to undo a decision. 409 when someone else changed it first. */
+  decide(
+    suggestionId: number,
+    status: SuggestionStatus,
+    rowVersion: string,
+  ): Observable<SuggestionDecision> {
+    return this.http.patch<SuggestionDecision>(`/api/v1/suggestions/${suggestionId}`, {
+      status,
+      rowVersion,
+    });
+  }
+
+  /** Accepts the suggestion and its pending repeats; rejected repeats stay rejected. */
+  acceptAllOccurrences(suggestionId: number, rowVersion: string): Observable<SuggestionDecision> {
+    return this.http.post<SuggestionDecision>(
+      `/api/v1/suggestions/${suggestionId}/accept-all-occurrences`,
+      { rowVersion },
+    );
   }
 
   /** The original PDF, for pdf.js. */

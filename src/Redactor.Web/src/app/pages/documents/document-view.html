@@ -68,168 +68,368 @@
   }
 
   @if (hasContent()) {
-    <section class="suggestions" aria-labelledby="suggestions-heading">
-      <h2 id="suggestions-heading">Suggested redactions</h2>
-      @switch (suggestionsState()) {
-        @case ('ready') {
-          <p class="hint">
-            Found by the pattern rules{{ rulesVersion() ? ' (' + rulesVersion() + ')' : '' }}. They
-            look for numbers and addresses with a fixed format: Social Security, phone, card, bank,
-            routing and driver's license numbers, email addresses and dates of birth. They do not
-            find names, home addresses or medical details, so read the whole document. Accepting and
-            rejecting suggestions is not available yet.
-          </p>
-          @if (suggestionRows().length === 0) {
-            <p>The rules found nothing in this document.</p>
-          } @else {
-            <p class="result-summary">{{ suggestionSummary() }}</p>
-            <div
-              class="table-scroll"
-              tabindex="0"
-              role="region"
-              aria-labelledby="suggestions-caption"
-            >
-              <table class="data-table">
-                <caption id="suggestions-caption" class="visually-hidden">
-                  Suggested redactions, in the order they appear in the document
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Text</th>
-                    <th scope="col">Page</th>
-                    <th scope="col">Why it was flagged</th>
-                    <th scope="col">Confidence</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of suggestionRows(); track row.id) {
-                    <tr>
-                      <td>{{ row.number }}</td>
-                      <td>{{ row.categoryName }}</td>
-                      <td>{{ row.value }}</td>
-                      <td>{{ row.pages }}</td>
-                      <td>{{ row.reason }}</td>
-                      <td>{{ row.confidence }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        }
-        @case ('error') {
-          <p class="callout callout--error" role="alert">The suggestions could not be loaded.</p>
-        }
-        @default {
-          <p role="status">Loading the suggestions…</p>
-        }
-      }
-    </section>
-
-    <fieldset class="view-switch">
-      <legend>Show</legend>
-      <label>
-        <input
-          type="radio"
-          name="view"
-          value="text"
-          [checked]="view() === 'text'"
-          (change)="setView('text')"
-        />
-        Extracted text
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="view"
-          value="pages"
-          [checked]="view() === 'pages'"
-          (change)="setView('pages')"
-        />
-        Page images
-      </label>
-    </fieldset>
-
-    @if (view() === 'text') {
-      <section class="text-view" aria-labelledby="text-heading">
-        <h2 id="text-heading">Extracted text</h2>
-        @switch (textState()) {
-          @case ('loading') {
-            <p role="status">Loading the text…</p>
-          }
-          @case ('error') {
-            <p class="callout callout--error" role="alert">The text could not be loaded.</p>
-          }
+    <div class="review-workspace">
+      <section class="review-panel" aria-labelledby="review-heading">
+        <h2 id="review-heading">Review suggestions</h2>
+        @switch (suggestionsState()) {
           @case ('ready') {
-            <p class="hint">
-              This is the text the redaction tools work on, in reading order:
-              {{ wordCount() }} words on {{ textPages().length }}
-              {{ textPages().length === 1 ? 'page' : 'pages' }}.
-            </p>
-            @for (p of textPages(); track p.pageNumber) {
-              <section class="text-page" [attr.aria-labelledby]="'text-page-' + p.pageNumber">
-                <h3 [id]="'text-page-' + p.pageNumber">Page {{ p.pageNumber }}</h3>
-                @if (p.lines.length === 0) {
-                  <p class="hint">This page has no text.</p>
-                } @else {
-                  <div class="text-lines">
-                    @for (line of p.lines; track $index) {
-                      <p>{{ line }}</p>
-                    }
+            @if (neverChecked()) {
+              <p>
+                This document was processed before the pattern rules were added, so it has not been
+                checked for personal information.
+              </p>
+              @if (d.status === 'ReadyForReview') {
+                <button
+                  type="button"
+                  class="button"
+                  (click)="reprocess()"
+                  [attr.aria-disabled]="busy() ? 'true' : null"
+                >
+                  {{ busy() ? 'Queuing…' : 'Check it with the rules' }}
+                </button>
+              }
+            } @else {
+              <p class="hint">
+                Found by the pattern rules{{ rulesVersion() ? ' (' + rulesVersion() + ')' : '' }}.
+                They look for numbers and addresses with a fixed format: Social Security, phone,
+                card, bank, routing and driver's license numbers, email addresses and dates of
+                birth. They do not find names, home addresses or medical details, so read the whole
+                document.
+              </p>
+              @if (rows().length === 0) {
+                <p>The rules found nothing in this document.</p>
+              } @else {
+                @if (progress(); as p) {
+                  <div class="review-progress">
+                    <label for="review-progress-bar">Decided</label>
+                    <progress
+                      id="review-progress-bar"
+                      [max]="p.total"
+                      [value]="p.accepted + p.rejected"
+                      aria-describedby="review-progress-text"
+                    ></progress>
+                    <p id="review-progress-text">{{ progressSummary() }}</p>
                   </div>
                 }
-              </section>
+
+                @if (!canReview()) {
+                  <p class="callout">
+                    This document is {{ statusLabel(d.status).toLowerCase() }}, so its decisions can
+                    no longer be changed.
+                  </p>
+                }
+
+                @if (reviewError(); as message) {
+                  <p class="callout callout--error" role="alert">{{ message }}</p>
+                }
+
+                <p class="hint" id="review-keys">
+                  In the list, the arrow keys, Home and End move between suggestions.
+                  @if (canReview()) {
+                    Press A to accept, R to reject or U to undo a decision.
+                  }
+                </p>
+                <app-suggestion-listbox
+                  [rows]="rows()"
+                  [(selected)]="selectedId"
+                  labelledBy="review-heading"
+                  describedBy="review-keys"
+                  [actionsEnabled]="canReview()"
+                  (action)="onListAction($event)"
+                />
+
+                @if (selectedRow(); as row) {
+                  <section class="review-detail" aria-labelledby="review-detail-heading">
+                    <h3 id="review-detail-heading">
+                      Item {{ row.number }}: {{ row.suggestion.categoryName }}
+                    </h3>
+                    <dl class="review-facts">
+                      <div>
+                        <dt>Text</dt>
+                        <dd class="review-facts__value">{{ row.value }}</dd>
+                      </div>
+                      <div>
+                        <dt>Page</dt>
+                        <dd>{{ row.pageText }}</dd>
+                      </div>
+                      <div>
+                        <dt>Why it was flagged</dt>
+                        <dd>{{ row.suggestion.reason }}</dd>
+                      </div>
+                      <div>
+                        <dt>Confidence</dt>
+                        <dd>{{ row.confidence }}</dd>
+                      </div>
+                      <div>
+                        <dt>Decision</dt>
+                        <dd>
+                          <span class="status-tag" [class]="'status-tag--' + row.suggestion.status">
+                            <span aria-hidden="true">{{
+                              statusSymbols[row.suggestion.status]
+                            }}</span>
+                            {{ statusWords[row.suggestion.status] }}
+                          </span>
+                          {{ statusMeanings[row.suggestion.status] }}
+                          @if (row.suggestion.decidedAtUtc) {
+                            <span class="hint">
+                              ({{ row.suggestion.decidedByUserName ?? 'unknown user' }},
+                              {{ row.suggestion.decidedAtUtc | date: 'short' }})
+                            </span>
+                          }
+                        </dd>
+                      </div>
+                    </dl>
+
+                    @if (canReview()) {
+                      <div class="actions review-actions">
+                        <button
+                          type="button"
+                          class="button"
+                          aria-describedby="review-detail-heading"
+                          [attr.aria-disabled]="deciding() ? 'true' : null"
+                          (click)="decide(row.id, 'accept')"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          class="button button--secondary"
+                          aria-describedby="review-detail-heading"
+                          [attr.aria-disabled]="deciding() ? 'true' : null"
+                          (click)="decide(row.id, 'reject')"
+                        >
+                          Reject
+                        </button>
+                        @if (row.suggestion.occurrenceCount > 1) {
+                          <button
+                            type="button"
+                            class="button button--secondary"
+                            aria-describedby="review-detail-heading"
+                            [attr.aria-disabled]="deciding() ? 'true' : null"
+                            (click)="decide(row.id, 'acceptAll')"
+                          >
+                            Accept all {{ row.suggestion.occurrenceCount }} occurrences
+                          </button>
+                        }
+                        @if (row.suggestion.status !== 'Pending') {
+                          <button
+                            type="button"
+                            class="button button--link"
+                            aria-describedby="review-detail-heading"
+                            [attr.aria-disabled]="deciding() ? 'true' : null"
+                            (click)="decide(row.id, 'undo')"
+                          >
+                            Undo decision
+                          </button>
+                        }
+                      </div>
+                    }
+                  </section>
+                } @else {
+                  <p class="hint">
+                    Select a suggestion to see why it was flagged and to accept or reject it.
+                  </p>
+                }
+              }
             }
           }
-        }
-      </section>
-    } @else {
-      <section class="page-view" aria-labelledby="pages-heading">
-        <h2 id="pages-heading">Page images</h2>
-        @switch (pdfState()) {
           @case ('error') {
-            <p class="callout callout--error" role="alert">
-              The page images could not be shown. The extracted text is still available.
-            </p>
-          }
-          @case ('ready') {
-            <div class="page-nav">
-              <button
-                type="button"
-                class="button button--secondary"
-                (click)="goToPage(page() - 1)"
-                [attr.aria-disabled]="page() <= 1 ? 'true' : null"
-              >
-                Previous page
-              </button>
-              <label for="page-select">Page</label>
-              <select id="page-select" [value]="page()" (change)="onPageSelect($event)">
-                @for (n of pageNumbers(); track n) {
-                  <option [value]="n" [selected]="n === page()">{{ n }}</option>
-                }
-              </select>
-              <span aria-live="polite">of {{ pageCount() }}</span>
-              <button
-                type="button"
-                class="button button--secondary"
-                (click)="goToPage(page() + 1)"
-                [attr.aria-disabled]="page() >= pageCount() ? 'true' : null"
-              >
-                Next page
-              </button>
-            </div>
-            <div class="page-canvas">
-              <canvas #canvas role="img" [attr.aria-label]="canvasLabel()"></canvas>
-            </div>
+            <p class="callout callout--error" role="alert">The suggestions could not be loaded.</p>
           }
           @default {
-            <p role="status">Loading the page images…</p>
+            <p role="status">Loading the suggestions…</p>
           }
         }
       </section>
-    }
+
+      <div class="review-viewer">
+        <fieldset class="view-switch">
+          <legend>Show</legend>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              value="text"
+              [checked]="view() === 'text'"
+              (change)="setView('text')"
+            />
+            Extracted text
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              value="pages"
+              [checked]="view() === 'pages'"
+              (change)="setView('pages')"
+            />
+            Page images
+          </label>
+        </fieldset>
+
+        @if (view() === 'text') {
+          <section class="text-view" aria-labelledby="text-heading">
+            <h2 id="text-heading">Extracted text</h2>
+            @switch (textState()) {
+              @case ('loading') {
+                <p role="status">Loading the text…</p>
+              }
+              @case ('error') {
+                <p class="callout callout--error" role="alert">The text could not be loaded.</p>
+              }
+              @case ('ready') {
+                <p class="hint">
+                  This is the text the redaction tools work on, in reading order:
+                  {{ wordCount() }} words on {{ pages().length }}
+                  {{ pages().length === 1 ? 'page' : 'pages' }}. Suggestions are outlined and
+                  numbered; the number links to the suggestion in the list.
+                </p>
+                @for (p of pages(); track p.pageNumber) {
+                  <section class="text-page" [attr.aria-labelledby]="'text-page-' + p.pageNumber">
+                    <h3 [id]="'text-page-' + p.pageNumber">Page {{ p.pageNumber }}</h3>
+                    @if (p.lines.length === 0) {
+                      <p class="hint">This page has no text.</p>
+                    } @else {
+                      <div class="text-lines">
+                        @for (line of p.lines; track $index) {
+                          <p>
+                            @for (piece of line; track $index) {
+                              @if (piece.suggestionId === null) {
+                                <span [textContent]="piece.text"></span>
+                              } @else {
+                                @let mark = rowById().get(piece.suggestionId)!;
+                                <mark
+                                  class="text-mark"
+                                  [class]="'text-mark--' + mark.suggestion.status"
+                                  [class.text-mark--selected]="mark.id === selectedId()"
+                                  [attr.id]="piece.first ? 'mark-' + mark.id : null"
+                                  [textContent]="piece.text"
+                                ></mark>
+                                @if (piece.last) {
+                                  <button
+                                    type="button"
+                                    class="mark-tag"
+                                    tabindex="-1"
+                                    [class.mark-tag--selected]="mark.id === selectedId()"
+                                    (click)="selectFromView(mark.id)"
+                                  >
+                                    <span aria-hidden="true"
+                                      >{{ mark.number
+                                      }}{{ statusSymbols[mark.suggestion.status] }}</span
+                                    ><span class="visually-hidden"
+                                      >Suggestion {{ mark.number }},
+                                      {{ statusWords[mark.suggestion.status] }}: select it in the
+                                      list</span
+                                    >
+                                  </button>
+                                }
+                              }
+                            }
+                          </p>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+              }
+            }
+          </section>
+        } @else {
+          <section class="page-view" aria-labelledby="pages-heading">
+            <h2 id="pages-heading">Page images</h2>
+            @switch (pdfState()) {
+              @case ('error') {
+                <p class="callout callout--error" role="alert">
+                  The page images could not be shown. The extracted text is still available.
+                </p>
+              }
+              @case ('ready') {
+                <div class="page-nav">
+                  <button
+                    type="button"
+                    class="button button--secondary"
+                    (click)="goToPage(page() - 1)"
+                    [attr.aria-disabled]="page() <= 1 ? 'true' : null"
+                  >
+                    Previous page
+                  </button>
+                  <label for="page-select">Page</label>
+                  <select id="page-select" [value]="page()" (change)="onPageSelect($event)">
+                    @for (n of pageNumbers(); track n) {
+                      <option [value]="n" [selected]="n === page()">{{ n }}</option>
+                    }
+                  </select>
+                  <span aria-live="polite">of {{ pageCount() }}</span>
+                  <button
+                    type="button"
+                    class="button button--secondary"
+                    (click)="goToPage(page() + 1)"
+                    [attr.aria-disabled]="page() >= pageCount() ? 'true' : null"
+                  >
+                    Next page
+                  </button>
+                </div>
+                <div class="page-canvas">
+                  <div class="page-stage">
+                    <canvas #canvas role="img" [attr.aria-label]="canvasLabel()"></canvas>
+                    <!-- Mouse shortcut only: the list above is the keyboard and screen reader path. -->
+                    <div class="page-overlay" aria-hidden="true">
+                      @for (mark of overlayMarks(); track mark.id) {
+                        @for (box of mark.boxes; track $index) {
+                          <button
+                            type="button"
+                            tabindex="-1"
+                            class="overlay-box"
+                            [class]="
+                              'pattern-' + mark.style.pattern + ' overlay-box--' + mark.status
+                            "
+                            [class.overlay-box--selected]="mark.selected"
+                            [attr.data-suggestion]="mark.id"
+                            [style.left.%]="percent(box.left)"
+                            [style.top.%]="percent(box.top)"
+                            [style.width.%]="percent(box.width)"
+                            [style.height.%]="percent(box.height)"
+                            (click)="selectFromView(mark.id)"
+                          ></button>
+                        }
+                        <span
+                          class="overlay-label"
+                          [class.overlay-label--selected]="mark.selected"
+                          [style.left.%]="percent(mark.boxes[0].left)"
+                          [style.top.%]="percent(mark.boxes[0].top)"
+                          >{{ mark.number }} {{ mark.style.label }}
+                          {{ statusSymbols[mark.status] }}</span
+                        >
+                      }
+                    </div>
+                  </div>
+                </div>
+                @if (legend().length > 0) {
+                  <div class="overlay-legend">
+                    <h3>Key to the marks on this page</h3>
+                    <ul>
+                      @for (item of legend(); track item.pattern) {
+                        <li>
+                          <span class="pattern-swatch" [class]="'pattern-' + item.pattern"></span>
+                          {{ item.label }}: {{ item.name }} ({{ item.patternName }})
+                        </li>
+                      }
+                    </ul>
+                    <p class="hint">
+                      Each mark is labeled with its item number, category and decision: ? pending
+                      (dashed outline), ✓ accepted (solid outline), ✗ rejected (dotted outline).
+                    </p>
+                  </div>
+                }
+              }
+              @default {
+                <p role="status">Loading the page images…</p>
+              }
+            }
+          </section>
+        }
+      </div>
+    </div>
   }
 
   @if (auth.isSupervisor()) {

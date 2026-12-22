@@ -577,3 +577,380 @@ h3 {
     border-color: #8b0a03;
   }
 }
+
+// --- Review screen -----------------------------------------------------------------------------
+// Categories are told apart by a fill pattern and a text label, statuses by an outline style, a symbol
+// and a word: color is never the only cue (WCAG 1.4.1).
+
+.review-workspace {
+  display: grid;
+  gap: 1.5rem 2rem;
+  margin-top: 1.5rem;
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+    align-items: start;
+
+    .review-panel {
+      position: sticky;
+      top: 1rem;
+    }
+  }
+}
+
+.review-panel h2 {
+  margin-top: 0;
+}
+
+.review-progress {
+  margin: 1rem 0;
+
+  label {
+    display: block;
+    font-weight: 600;
+  }
+
+  progress {
+    width: 100%;
+    height: 1rem;
+    accent-color: var(--color-success);
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+  }
+}
+
+.review-list {
+  max-height: 22rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.review-item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0.125rem 0.5rem;
+  align-items: baseline;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border-left: 6px solid transparent;
+  border-bottom: 1px solid #dfe1e2;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: #f0f0f0;
+  }
+
+  &:focus {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+
+  // Selected: a thick bar and a tinted background, plus aria-selected for assistive technology.
+  &--selected {
+    border-left-color: var(--color-header-bg);
+    background: #e7f2f8;
+    font-weight: 600;
+  }
+
+  &__number {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__value {
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  }
+
+  &__page {
+    grid-column: 2;
+    color: var(--color-muted);
+    font-weight: 400;
+  }
+
+  .status-tag {
+    grid-column: 3;
+    justify-self: start;
+  }
+}
+
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.pattern-swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--color-text);
+  vertical-align: middle;
+}
+
+.status-tag {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--Pending {
+    border-style: dashed;
+    color: var(--color-text);
+  }
+
+  &--Accepted {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+  }
+
+  &--Rejected {
+    border-style: dotted;
+    color: var(--color-muted);
+  }
+}
+
+.review-detail {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+
+  h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.0625rem;
+  }
+}
+
+.review-facts {
+  margin: 0;
+
+  div {
+    margin-bottom: 0.5rem;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  &__value {
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  }
+}
+
+.review-actions {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.review-viewer .view-switch {
+  margin-top: 0;
+}
+
+// Marks in the extracted text: outline style and the tag's symbol give the status.
+.text-mark {
+  padding: 0 1px;
+  color: inherit;
+  background: #fff4c2;
+  outline: 2px dashed var(--color-text);
+  outline-offset: 0;
+
+  &--Accepted {
+    background: #d9e8f6;
+    outline-style: solid;
+  }
+
+  &--Rejected {
+    background: transparent;
+    outline-style: dotted;
+    outline-color: var(--color-muted);
+  }
+
+  &--selected {
+    outline: 3px solid var(--color-focus);
+  }
+}
+
+.mark-tag {
+  margin-left: 0.25rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-text);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.75rem;
+  vertical-align: super;
+  line-height: 1;
+  cursor: pointer;
+
+  &--selected {
+    background: var(--color-header-bg);
+    color: #fff;
+  }
+}
+
+.page-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.page-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay-box {
+  position: absolute;
+  padding: 0;
+  border: 2px dashed #1b1b1b;
+  cursor: pointer;
+
+  &--Accepted {
+    border-style: solid;
+    border-width: 3px;
+  }
+
+  &--Rejected {
+    border-style: dotted;
+    opacity: 0.55;
+  }
+
+  &--selected {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.overlay-label {
+  position: absolute;
+  transform: translateY(-100%);
+  padding: 0 0.25rem;
+  border: 1px solid #1b1b1b;
+  background: #fff;
+  color: #1b1b1b;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &--selected {
+    background: var(--color-header-bg);
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.overlay-legend {
+  max-width: 48rem;
+  margin-top: 1rem;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  ul {
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+// One pattern per category, in a translucent tint so the text underneath stays visible.
+.pattern-diagonal {
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(181 9 9 / 55%) 0 2px,
+    rgb(181 9 9 / 12%) 2px 7px
+  );
+}
+
+.pattern-horizontal {
+  background: repeating-linear-gradient(
+    0deg,
+    rgb(0 94 162 / 55%) 0 2px,
+    rgb(0 94 162 / 12%) 2px 6px
+  );
+}
+
+.pattern-dots {
+  background:
+    radial-gradient(circle, rgb(0 105 47 / 65%) 1.5px, transparent 2px) 0 0 / 6px 6px,
+    rgb(0 105 47 / 10%);
+}
+
+.pattern-vertical {
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(118 64 172 / 55%) 0 2px,
+    rgb(118 64 172 / 12%) 2px 6px
+  );
+}
+
+.pattern-crosshatch {
+  background:
+    repeating-linear-gradient(45deg, rgb(153 80 0 / 50%) 0 1.5px, transparent 1.5px 7px),
+    repeating-linear-gradient(-45deg, rgb(153 80 0 / 50%) 0 1.5px, transparent 1.5px 7px),
+    rgb(153 80 0 / 10%);
+}
+
+.pattern-back-diagonal {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(0 99 117 / 55%) 0 2px,
+    rgb(0 99 117 / 12%) 2px 7px
+  );
+}
+
+.pattern-grid {
+  background:
+    repeating-linear-gradient(0deg, rgb(64 64 64 / 45%) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(90deg, rgb(64 64 64 / 45%) 0 1px, transparent 1px 6px),
+    rgb(64 64 64 / 8%);
+}
+
+.pattern-checks {
+  background:
+    conic-gradient(
+        rgb(138 21 99 / 45%) 25%,
+        transparent 0 50%,
+        rgb(138 21 99 / 45%) 0 75%,
+        transparent 0
+      )
+      0 0 / 8px 8px,
+    rgb(138 21 99 / 8%);
+}
+
+.pattern-wide-diagonal {
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(92 66 0 / 50%) 0 5px,
+    rgb(92 66 0 / 10%) 5px 12px
+  );
+}

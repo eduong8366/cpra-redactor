@@ -199,6 +199,14 @@ export interface Suggestion {
   reason: string;
   confidence: number | null;
   status: SuggestionStatus;
+  decidedByUserName: string | null;
+  decidedAtUtc: string | null;
+  /** The lowest id among suggestions holding the same value; the server compares the values. */
+  occurrenceGroupId: number;
+  /** How many suggestions hold the same value, this one included. */
+  occurrenceCount: number;
+  /** Concurrency token: send it back with a decision. */
+  rowVersion: string;
   regions: SuggestionRegion[];
 }
 
@@ -211,8 +219,28 @@ export interface DetectionRun {
   suggestionCount: number;
 }
 
+export interface ReviewProgress {
+  total: number;
+  pending: number;
+  accepted: number;
+  rejected: number;
+}
+
 export interface SuggestionList {
   documentId: number;
+  documentStatus: DocumentStatus;
+  /** False once the document is submitted: decisions are then read-only. */
+  canReview: boolean;
+  progress: ReviewProgress;
   runs: DetectionRun[];
   suggestions: Suggestion[];
+}
+
+/** The suggestions a decision acted on, in their new state. */
+export interface SuggestionDecision {
+  updated: Suggestion[];
+  /** Occurrences left rejected by "accept all occurrences". */
+  skipped: number;
+  documentStatus: DocumentStatus;
+  progress: ReviewProgress;
 }
