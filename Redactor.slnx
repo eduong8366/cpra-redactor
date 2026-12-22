@@ -11,6 +11,7 @@
     <Project Path="tests/Redactor.Detection.Tests/Redactor.Detection.Tests.csproj" />
     <Project Path="tests/Redactor.Domain.Tests/Redactor.Domain.Tests.csproj" />
     <Project Path="tests/Redactor.Pdf.Tests/Redactor.Pdf.Tests.csproj" />
+    <Project Path="tests/Redactor.SyntheticData.Tests/Redactor.SyntheticData.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Redactor.Eval/Redactor.Eval.csproj" />
