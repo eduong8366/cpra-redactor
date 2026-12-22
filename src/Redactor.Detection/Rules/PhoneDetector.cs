@@ -20,7 +20,7 @@ public sealed partial class PhoneDetector : PatternDetector
     protected override Regex Pattern => PhonePattern();
 
     protected override Verdict? Judge(Match match, IReadOnlyList<CharRange> segments, RuleInput input) =>
-        input.FindLabel(PhoneLabel(), match.Index, segments, maxWordsBefore: 6) is { } where
+        input.FindLabel(PhoneLabel(), match.Index, segments, maxWordsBefore: 6, columnHeader: true) is { } where
             ? new Verdict(0.9, $"Phone number format, with a phone label in {where}.")
             : new Verdict(0.8, "Phone number format.");
 
