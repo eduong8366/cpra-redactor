@@ -65,6 +65,11 @@ public sealed class Document
     /// <summary>The demo deletes documents and everything derived from them after this time.</summary>
     public DateTime PurgeAfterUtc { get; private set; }
 
+    /// <summary>Who last submitted the review for approval. The approver must be someone else (separation of duties).</summary>
+    public string? SubmittedByUserId { get; private set; }
+
+    public DateTime? SubmittedAtUtc { get; private set; }
+
 #pragma warning disable CA1819 // EF Core maps the SQL rowversion column to a byte array.
     public byte[] RowVersion { get; private set; } = [];
 #pragma warning restore CA1819
@@ -136,6 +141,101 @@ public sealed class Document
     /// </summary>
     public static DocumentStatus StatusAfterDecision(DocumentStatus status) =>
         status == DocumentStatus.ReadyForReview ? DocumentStatus.InReview : status;
+
+    /// <summary>A reviewer can hand the document to a supervisor: review is open and every suggestion is decided.</summary>
+    public static bool CanSubmit(DocumentStatus status) => IsOpenForReview(status);
+
+    /// <summary>A supervisor can approve or return a submitted document.</summary>
+    public static bool CanApprove(DocumentStatus status) => status == DocumentStatus.Submitted;
+
+    /// <summary>
+    /// A supervisor can return a document for more review until it is released, and after: returning an
+    /// approved or exported document withdraws the approval, and its exports can no longer be downloaded.
+    /// </summary>
+    public static bool CanReturn(DocumentStatus status) =>
+        status is DocumentStatus.Submitted or DocumentStatus.Approved or DocumentStatus.Exported;
+
+    /// <summary>An approved document can be exported, and exported again (for example after a failed check).</summary>
+    public static bool CanExport(DocumentStatus status) => status is DocumentStatus.Approved or DocumentStatus.Exported;
+
+    /// <summary>
+    /// Hands the review to a supervisor. Refused while any suggestion is pending: the supervisor approves a
+    /// finished review, never a partial one.
+    /// </summary>
+    public void Submit(int pendingSuggestions, string userId, DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentOutOfRangeException.ThrowIfNegative(pendingSuggestions);
+        if (!CanSubmit(Status))
+        {
+            throw new WorkflowException($"Only a document in review can be submitted; this one is {Describe(Status)}.");
+        }
+
+        if (pendingSuggestions > 0)
+        {
+            throw new WorkflowException(pendingSuggestions == 1
+                ? "1 suggestion is still pending. Accept or reject it before submitting."
+                : $"{pendingSuggestions} suggestions are still pending. Accept or reject each one before submitting.");
+        }
+
+        Status = DocumentStatus.Submitted;
+        SubmittedByUserId = userId;
+        SubmittedAtUtc = nowUtc;
+    }
+
+    /// <summary>
+    /// Approves the submitted review. With <paramref name="requireSeparateApprover"/>, the approver must not be
+    /// the person who submitted it.
+    /// </summary>
+    public void Approve(int pendingSuggestions, string supervisorUserId, bool requireSeparateApprover)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(supervisorUserId);
+        if (!CanApprove(Status))
+        {
+            throw new WorkflowException($"Only a submitted document can be approved; this one is {Describe(Status)}.");
+        }
+
+        if (pendingSuggestions > 0)
+        {
+            throw new WorkflowException("A suggestion is pending again. Return the document so the reviewer can decide it.");
+        }
+
+        if (requireSeparateApprover && supervisorUserId == SubmittedByUserId)
+        {
+            throw new WorkflowException("You submitted this review, so another supervisor must approve it.");
+        }
+
+        Status = DocumentStatus.Approved;
+    }
+
+    /// <summary>Sends the document back to review. Decisions can be changed again; the approval, if any, is withdrawn.</summary>
+    public void Return()
+    {
+        if (!CanReturn(Status))
+        {
+            throw new WorkflowException($"Only a submitted, approved or exported document can be returned; this one is {Describe(Status)}.");
+        }
+
+        Status = DocumentStatus.Returned;
+    }
+
+    /// <summary>Records that an export passed verification and can be downloaded.</summary>
+    public void MarkExported()
+    {
+        if (!CanExport(Status))
+        {
+            throw new WorkflowException($"Only an approved document can be exported; this one is {Describe(Status)}.");
+        }
+
+        Status = DocumentStatus.Exported;
+    }
+
+    private static string Describe(DocumentStatus status) => status switch
+    {
+        DocumentStatus.ReadyForReview => "ready for review",
+        DocumentStatus.InReview => "in review",
+        _ => status.ToString().ToLowerInvariant(),
+    };
 
     /// <summary>A worker has picked up the extraction job (again, on a retry).</summary>
     public void StartProcessing()
