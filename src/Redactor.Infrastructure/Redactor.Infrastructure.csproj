@@ -7,9 +7,18 @@
   <ItemGroup>
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageReference Include="itext" Version="9.8.2" />
+    <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.2" />
+    <!-- Built for .NET Framework only; it runs on .NET 10 (tests cover it). Images need System.Drawing (Windows). -->
+    <PackageReference Include="itext.pdfsweep" Version="5.0.8" NoWarn="NU1701" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Redactor.Pdf.Tests" />
   </ItemGroup>
 
   <PropertyGroup>
