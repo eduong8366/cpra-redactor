@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DocumentStatus, DocumentSummary, DocumentText } from '../../core/api-types';
+import {
+  DocumentStatus,
+  DocumentSummary,
+  DocumentText,
+  SuggestionList,
+} from '../../core/api-types';
 
 /** Matches the API's demo caps; the API enforces them, this only gives earlier feedback. */
 export const maxFileBytes = 10 * 1024 * 1024;
@@ -60,6 +65,10 @@ export class DocumentsService {
 
   text(id: number): Observable<DocumentText> {
     return this.http.get<DocumentText>(`/api/v1/documents/${id}/text`);
+  }
+
+  suggestions(id: number): Observable<SuggestionList> {
+    return this.http.get<SuggestionList>(`/api/v1/documents/${id}/suggestions`);
   }
 
   /** The original PDF, for pdf.js. */

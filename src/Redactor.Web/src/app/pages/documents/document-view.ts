@@ -16,7 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, filter, Subscription, switchMap, timer } from 'rxjs';
-import { DocumentSummary, DocumentText } from '../../core/api-types';
+import { DocumentSummary, DocumentText, SuggestionList } from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { toProblem } from '../../core/problem';
 import {
@@ -36,6 +36,17 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 interface TextPageView {
   pageNumber: number;
   lines: string[];
+}
+
+/** A suggestion as the list shows it: the value is read from the extracted text by offset. */
+export interface SuggestionRow {
+  id: number;
+  number: number;
+  categoryName: string;
+  value: string;
+  pages: string;
+  reason: string;
+  confidence: string;
 }
 
 /**
@@ -104,6 +115,47 @@ export class DocumentView {
 
   protected readonly wordCount = computed(() => this.text()?.words.length ?? 0);
 
+  protected readonly suggestions = signal<SuggestionList | null>(null);
+  protected readonly suggestionsState = signal<LoadState>('idle');
+
+  protected readonly suggestionRows = computed<SuggestionRow[]>(() => {
+    const list = this.suggestions();
+    const t = this.text();
+    if (!list || !t) {
+      return [];
+    }
+    return list.suggestions.map((s, i) => ({
+      id: s.id,
+      number: i + 1,
+      categoryName: s.categoryName,
+      value: s.segments
+        .map((seg) => t.text.slice(seg.start, seg.end).replace(/\s+/g, ' '))
+        .join(' … '),
+      pages: pageRange(s.regions.map((r) => r.pageNumber)),
+      reason: s.reason,
+      confidence: s.confidence === null ? 'Not given' : `${Math.round(s.confidence * 100)}%`,
+    }));
+  });
+
+  /** "3 items: 2 Personal phone number, 1 Social Security number". */
+  protected readonly suggestionSummary = computed(() => {
+    const list = this.suggestions();
+    if (!list) {
+      return '';
+    }
+    const counts = new Map<string, number>();
+    for (const s of list.suggestions) {
+      counts.set(s.categoryName, (counts.get(s.categoryName) ?? 0) + 1);
+    }
+    const parts = [...counts].map(([name, n]) => `${n} ${name}`).join(', ');
+    const total = list.suggestions.length;
+    return `${total} ${total === 1 ? 'item' : 'items'}: ${parts}.`;
+  });
+
+  protected readonly rulesVersion = computed(
+    () => this.suggestions()?.runs.find((r) => r.kind === 'Rules')?.version ?? null,
+  );
+
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
   private readonly confirmButton = viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
@@ -128,6 +180,9 @@ export class DocumentView {
           this.stopPolling();
           if (this.hasContent() && this.textState() === 'idle') {
             this.loadText(d.id);
+          }
+          if (this.hasContent() && this.suggestionsState() === 'idle') {
+            this.loadSuggestions(d.id);
           }
         }
       });
@@ -197,6 +252,8 @@ export class DocumentView {
       next: (fresh) => {
         this.busy.set(false);
         this.textState.set('idle');
+        this.suggestionsState.set('idle');
+        this.suggestions.set(null);
         this.doc.set(fresh);
         this.announcement.set(`${fresh.fileName} queued for processing again.`);
       },
@@ -265,6 +322,17 @@ export class DocumentView {
     });
   }
 
+  private loadSuggestions(id: number): void {
+    this.suggestionsState.set('loading');
+    this.documents.suggestions(id).subscribe({
+      next: (list) => {
+        this.suggestions.set(list);
+        this.suggestionsState.set('ready');
+      },
+      error: () => this.suggestionsState.set('error'),
+    });
+  }
+
   private loadPdf(id: number): void {
     this.pdfState.set('loading');
     this.documents.file(id).subscribe({
@@ -308,4 +376,14 @@ export class DocumentView {
     this.poll?.unsubscribe();
     this.poll = null;
   }
+}
+
+/** "2", or "3–4" for a value that continues on the next page. */
+export function pageRange(pages: number[]): string {
+  if (pages.length === 0) {
+    return '–';
+  }
+  const first = Math.min(...pages);
+  const last = Math.max(...pages);
+  return first === last ? `${first}` : `${first}–${last}`;
 }

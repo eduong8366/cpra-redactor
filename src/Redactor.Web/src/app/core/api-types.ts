@@ -167,3 +167,52 @@ export interface DocumentText {
   pages: DocumentPage[];
   words: DocumentWord[];
 }
+
+export interface TextSpan {
+  start: number;
+  end: number;
+}
+
+/** PDF points, origin at the bottom left of the page, before rotation. */
+export interface SuggestionRegion {
+  pageNumber: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export type SuggestionSource = 'Rule' | 'Llm' | 'Manual';
+export type SuggestionStatus = 'Pending' | 'Accepted' | 'Rejected';
+
+/** A proposed redaction. Holds offsets, not text: read the value from the document's text. */
+export interface Suggestion {
+  id: number;
+  category: string;
+  categoryName: string;
+  source: SuggestionSource;
+  detectorId: string | null;
+  charStart: number;
+  charEnd: number;
+  /** One range, or more when page headers and footers interrupt the value. */
+  segments: TextSpan[];
+  reason: string;
+  confidence: number | null;
+  status: SuggestionStatus;
+  regions: SuggestionRegion[];
+}
+
+export interface DetectionRun {
+  id: number;
+  kind: 'Rules' | 'Llm';
+  version: string;
+  startedAtUtc: string;
+  completedAtUtc: string;
+  suggestionCount: number;
+}
+
+export interface SuggestionList {
+  documentId: number;
+  runs: DetectionRun[];
+  suggestions: Suggestion[];
+}

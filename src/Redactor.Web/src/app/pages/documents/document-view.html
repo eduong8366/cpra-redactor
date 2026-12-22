@@ -68,6 +68,66 @@
   }
 
   @if (hasContent()) {
+    <section class="suggestions" aria-labelledby="suggestions-heading">
+      <h2 id="suggestions-heading">Suggested redactions</h2>
+      @switch (suggestionsState()) {
+        @case ('ready') {
+          <p class="hint">
+            Found by the pattern rules{{ rulesVersion() ? ' (' + rulesVersion() + ')' : '' }}. They
+            look for numbers and addresses with a fixed format: Social Security, phone, card, bank,
+            routing and driver's license numbers, email addresses and dates of birth. They do not
+            find names, home addresses or medical details, so read the whole document. Accepting and
+            rejecting suggestions is not available yet.
+          </p>
+          @if (suggestionRows().length === 0) {
+            <p>The rules found nothing in this document.</p>
+          } @else {
+            <p class="result-summary">{{ suggestionSummary() }}</p>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-labelledby="suggestions-caption"
+            >
+              <table class="data-table">
+                <caption id="suggestions-caption" class="visually-hidden">
+                  Suggested redactions, in the order they appear in the document
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Text</th>
+                    <th scope="col">Page</th>
+                    <th scope="col">Why it was flagged</th>
+                    <th scope="col">Confidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of suggestionRows(); track row.id) {
+                    <tr>
+                      <td>{{ row.number }}</td>
+                      <td>{{ row.categoryName }}</td>
+                      <td>{{ row.value }}</td>
+                      <td>{{ row.pages }}</td>
+                      <td>{{ row.reason }}</td>
+                      <td>{{ row.confidence }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+        @case ('error') {
+          <p class="callout callout--error" role="alert">The suggestions could not be loaded.</p>
+        }
+        @default {
+          <p role="status">Loading the suggestions…</p>
+        }
+      }
+    </section>
+
     <fieldset class="view-switch">
       <legend>Show</legend>
       <label>
