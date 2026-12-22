@@ -119,3 +119,6 @@ dotnet run --project tools/Redactor.Eval -- --split dev   # writes docs/eval/rul
 ```
 
 The rules-only baseline on the `dev` split: in the categories the rules cover, recall 100%, precision 66.8% (the false positives are offices' phone numbers and staff emails, which the labeling guide releases) and no leaked characters; over all categories, recall 40.9%. The full [report](docs/eval/rules-only-dev.md) lists every miss and false positive. The `test` split is held out for S11.
+
+## Review
+The document page is the review screen. Suggestions are listed in text order as a listbox: Tab reaches it once, the arrow keys, Home and End move, and A, R and U accept, reject or undo while it has focus (buttons do the same). After each decision the screen moves on to the next pending item and announces what is left ("Accepted item 3. 12 of 40 pending."). "Accept all occurrences" accepts the pending repeats of a value and leaves deliberate rejections alone. On the page images, every suggestion is drawn with a pattern and label for its category and an outline style and symbol for its status, never color alone. Selecting in the list, the text or the page selects in the others. Decisions use row versions (409 when someone else changed the suggestion first) and are audited without the values. See [ADR 0009](docs/adr/0009-review-decisions-and-review-screen.md).
