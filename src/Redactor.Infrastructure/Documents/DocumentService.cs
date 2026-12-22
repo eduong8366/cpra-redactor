@@ -275,15 +275,18 @@ public sealed partial class DocumentService(
     }
 
     /// <summary>
-    /// Deletes the rows (pages, words, text and jobs cascade) with the audit event in one transaction, then
-    /// the stored file. A file left behind by a failed delete is caught by the Blob lifecycle rule in production.
+    /// Deletes the rows (pages, words, text, jobs, suggestions, approvals and exports cascade) with the audit
+    /// event in one transaction, then the stored original and export files. A file left behind by a failed
+    /// delete is caught by the Blob lifecycle rule in production.
     /// </summary>
     private async Task<bool> DeleteCoreAsync(int id, AuditRecord record, CancellationToken cancellationToken)
     {
         string? key;
+        List<string> exportKeys;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
             key = await db.Documents.Where(d => d.Id == id).Select(d => d.StorageKey).FirstOrDefaultAsync(cancellationToken);
+            exportKeys = await db.DocumentExports.Where(e => e.DocumentId == id && e.StorageKey != null).Select(e => e.StorageKey!).ToListAsync(cancellationToken);
             if (key is null || await db.Documents.Where(d => d.Id == id).ExecuteDeleteAsync(cancellationToken) == 0)
             {
                 return false;
@@ -293,15 +296,18 @@ public sealed partial class DocumentService(
             await transaction.CommitAsync(cancellationToken);
         }
 
-        try
+        foreach (var storageKey in exportKeys.Prepend(key))
         {
-            await store.DeleteAsync(key, CancellationToken.None);
-        }
+            try
+            {
+                await store.DeleteAsync(storageKey, CancellationToken.None);
+            }
 #pragma warning disable CA1031 // The rows are gone; a leftover file is logged, not surfaced to the user.
-        catch (Exception ex)
+            catch (Exception ex)
 #pragma warning restore CA1031
-        {
-            LogStoredFileNotDeleted(logger, id, ex.GetType().Name);
+            {
+                LogStoredFileNotDeleted(logger, id, ex.GetType().Name);
+            }
         }
 
         return true;

@@ -133,3 +133,39 @@ public sealed record SuggestionDecisionResponse(
     int Skipped,
     string DocumentStatus,
     ReviewProgressResponse Progress);
+
+public sealed record ApprovalResponse(long Id, string Decision, string? Comment, string? DecidedByUserName, DateTime DecidedAtUtc);
+
+public sealed record ExportSummaryResponse(long Id, bool VerificationPassed, bool CanDownload, int RedactionCount, long? SizeBytes, string? Sha256, string? CreatedByUserName, DateTime CreatedAtUtc);
+
+public sealed record WorkflowResponse(
+    int DocumentId,
+    string Status,
+    string? SubmittedByUserName,
+    DateTime? SubmittedAtUtc,
+    int Pending,
+    bool CanSubmit,
+    bool CanDecide,
+    string? CannotApproveReason,
+    bool CanReturn,
+    bool CanExport,
+    IReadOnlyList<ApprovalResponse> Approvals,
+    IReadOnlyList<ExportSummaryResponse> Exports);
+
+public sealed record VerificationCheckResponse(string Id, string Name, bool Passed, string Detail, IReadOnlyList<long>? SuggestionIds);
+
+public sealed record VerificationReportResponse(bool Passed, IReadOnlyList<VerificationCheckResponse> Checks);
+
+public sealed record ExportResponse(
+    long Id,
+    int DocumentId,
+    int RequestId,
+    bool VerificationPassed,
+    bool CanDownload,
+    int RedactionCount,
+    long? SizeBytes,
+    string? Sha256,
+    string Engine,
+    string? CreatedByUserName,
+    DateTime CreatedAtUtc,
+    VerificationReportResponse Report);

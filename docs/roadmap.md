@@ -13,8 +13,8 @@ Each milestone ends with a working demo.
 | S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | ✅ Done |
 | S7 | Review screen | ✅ Done |
 | S8 | Manual redactions and accessibility hardening | ✅ Done |
-| S9 | Approval workflow and true-redaction export with verification | ⏭ Next |
-| S10 | LLM detector (local and fake providers) | |
+| S9 | Approval workflow and true-redaction export with verification | ✅ Done |
+| S10 | LLM detector (local and fake providers) | ⏭ Next |
 | S11 | Azure setup and AI evaluation | |
 | S12 | Deploy to Azure | |
 | S13 | Documentation and polish (**v1 complete**) | |
@@ -101,25 +101,38 @@ Each milestone ends with a working demo.
 - The tests found and S8 fixed: the search missed a name broken after its hyphen in a table cell (dev-010); visually hidden text in a wide table escaped its scroll region and widened the page at 320 px (`.table-scroll` is now positioned); and, in CI only, an overlay label near the right edge stuck out past the page at 320 px (labels in the right half now grow leftwards).
 - Tests: 115 domain (3 new), 99 detection (9 new: selections and boxes), 145 API integration (22 new: text and box redactions, trimming, batches and occurrence groups, duplicates, clamping, validation, refusals, removal, stale tokens, audit without text, categories), 130 Vitest (26 new: search, pieces with offsets, selection mapping, manual add/remove, errors, shortcuts off and remapped, keyboard box drawing, holiday page), 16 Playwright (all passing locally in Edge against LocalDB).
 
-## S9 – next
-- Branch `s09-approval-export`.
-- Submit, approve and return state machine; the iText pdfSweep `IPdfRedactor`; the sanitizer; automatic post-export verification that blocks the download; audit events and the retention purge.
-- Export redacts every accepted suggestion's regions, manual boxes included (their region is the drawn rectangle, which may cover images).
-- Run the NVDA script in `docs/accessibility.md` and record the results (open issue below).
+## S9 – done
+- Branch `s09-approval-export`. [ADR 0011](adr/0011-approval-workflow-and-verified-export.md).
+- Workflow: `POST /documents/{id}/submit` (nothing pending), `approve` (Supervisor; not the submitter, `Workflow:RequireSeparateApprover`), `return` (Supervisor, comment required; withdraws an approval and its export), `GET /documents/{id}/workflow` (history, exports, what the user may do). `Approval` rows keep the history and the comment; the audit events (`document.submit|approve|return`) do not hold the comment. Migration `ApprovalsAndExports`.
+- Export: `POST /documents/{id}/exports` (Supervisor) pins text positions, runs pdfSweep on every accepted region (manual boxes included), rebuilds the file from page content and resources (`PdfSanitizer`) and runs nine checks (`ExportVerifier`: both extractors, glyphs under boxes, raw bytes in every encoding and font code, hidden structures, one revision, boxes drawn, text kept). The file is stored only if every check passes; a failed export keeps its report (counts, pages, suggestion ids; never values). `GET /exports/{id}` (report), `GET /exports/{id}/file` (latest passing export of an Exported document; each download audited as `export.download`). The purge deletes exports and their files.
+- SPA: an "Approval and export" panel on the document page: submit, approve, return with a required comment (inline error, focus moves to it), export, the report as a table with Passed/Failed in words and symbols, the download link, and the history. Focus moves to the heading or the report after each step; a live region announces the outcome.
+- The verifier found two real defects while it was being built, both fixed: pdfSweep drops the advance of a `Tj` it removes whole, so the next text slid under the box (every text-show operation now gets an absolute `Tm` first, `TextPositionNormalizer`); and PdfPig reports rotated pages in display space, so nothing was redacted on them (the extractor now stores unrotated user space, as ADR 0006 always said).
+- Tests: 128 domain (13 new: the state machine, separation of duties, comments), 99 detection, 148 PDF plus 1 skipped by platform (107 new: the leak test over all 100 synthetic documents, the hiding-places fixture, an unredacted file failing every leak check, reports never quoting values, an incremental update, rotated pages, a box over no text, an image under a box, the counting rules, rotated extraction), 164 API integration (19 new: the workflow, role matrix, separation of duties, comments kept out of the audit log, export refused before approval, a verified export and its download, a return withdrawing it, purge of export files), 140 Vitest (10 new: the panel), 17 Playwright (1 new: the S9 demo with the keyboard and axe on four panel states). All passing locally (Edge, LocalDB).
+
+## S10 – next
+- Branch `s10-llm-detector`.
+- `IContextualDetector` on `IChatClient` with a versioned prompt and JSON schema; chunker, validation, repair retry, resilience, cache, token accounting and the daily budget guard; Fake and Ollama providers; fuzzy locating, unlocatable reporting and the AI-incomplete banner (design plan, S10).
+- Run the NVDA script in `docs/accessibility.md` (now steps 1–26) and record the results.
 
 ## Open issues
+- **Image redaction needs Windows.** pdfSweep for .NET is built for .NET Framework only (NU1701 suppressed) and clears image pixels with System.Drawing, which .NET supports on Windows only. On Linux a box over an image fails the export (safely, with a message). S12: host on Windows App Service, or accept the limit and say so in the UI. CI (Ubuntu) runs only the refusal test; the image test runs on Windows.
+- The PdfPig-made test fixtures use Helvetica with `/StandardEncoding`, which iText looks up as a .NET encoding name; a small provider maps it to Latin-1. Real PDFs with symbols in StandardEncoding (curly quotes, dashes) may get slightly wrong glyph widths in pdfSweep; the verifier's `text.kept` and `glyphs.under-boxes` checks would catch a visible effect.
+- `TextPositionNormalizer` reads iText's text-render events to pin positions before pdfSweep. If an iText upgrade changes pdfSweep's handling of removed `Tj` operations, the step may become unnecessary; the PdfPig-fixture tests show whether it is.
+- Exports run synchronously in the request (well under a second for the synthetic documents). Move them to the job queue if large documents or many concurrent exports make requests slow.
+- No rendering check: `boxes.drawn` checks the drawing operations, and pixel clearing under boxes is left to pdfSweep. Add a PDFium render check if an agency needs it.
+- The suggestion service does not re-check, inside its transaction, that the document is still open; a decision racing with a submit could leave a pending suggestion on a submitted document. Approval and export both refuse while anything is pending, so nothing is released, but the reviewer would need a return.
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S7 were merged in PRs #1–#6; merge `s08-manual-a11y` once CI passes.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S9 were merged in PRs #1–#8 (S9: `s09-approval-export`, CI green on all four jobs).
 - AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
 - Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
 - The default holiday list is a demo default (CalHR closures). Gov. Code §6700 lists more holidays, and cities and counties set their own.
 - `EnableRetryOnFailure` is off: the explicit transactions in the audit log and request service must first be wrapped in an execution strategy. Needed for Azure SQL (S12).
-- The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Consider in S9 or S12.
+- The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Do it in S12, with the storage account.
 - S12: add forwarded-headers handling for App Service so HTTPS detection and per-address rate limiting see the client, not the proxy.
 - CI warns that actions/checkout@v4, setup-dotnet@v4, setup-node@v4, upload-artifact@v4 and gitleaks-action@v2 target Node 20 (the runner forces them onto Node 24). Bump them when newer majors exist.
-- The UI is checked by axe, Playwright keyboard runs, unit tests and forced-colors and reflow tests (S8), but **not yet with a screen reader**. The NVDA script in `docs/accessibility.md` needs a person to run it and record what NVDA says; its results row is marked "Not run yet".
+- The UI is checked by axe, Playwright keyboard runs, unit tests and forced-colors and reflow tests (S8, S9), but **not yet with a screen reader**. The NVDA script in `docs/accessibility.md` (steps 1–26) needs a person to run it and record what NVDA says; its results row is marked "Not run yet".
 - Optional: install gitleaks locally and add it as a pre-commit hook.
-- The new `e2e` CI job has only run locally (Edge, LocalDB). Its first CI run is on the S8 pull request; watch the SQL Server service container's health check and the Chromium install there.
+- The `e2e` CI job ran green on the S8 pull request. The S9 test exports a document in CI on Linux; dev-010 has no images, so pdfSweep needs no System.Drawing there.
 - The manual text search runs in the browser over the document text. Fine at the 30-page cap; larger documents would need a server-side search that returns offsets.
 - Manual redactions have no "propagate to every occurrence" action: the search plus "Select all" covers it, so a reviewer sees each match first. Reconsider with S10 if AI suggestions make it common.
 - The Blob document store is untested against Azure (no Azurite in CI). Test it in S12 with the managed identity, add the Blob lifecycle rule as a backstop to the purge, and add a storage check to `/health/ready`.
@@ -133,4 +146,4 @@ Each milestone ends with a working demo.
 - Change `RuleEngine.Version` (now `rules-1`) whenever a rule changes after this merge, and rerun the eval in the same commit (a test enforces the summary).
 - Bulk decisions (`POST /documents/{id}/suggestions/bulk` in the plan) are not built; Accept all occurrences covers the repeated-value case. Add them if reviewers ask for "accept all of this category".
 - Occurrence groups read the document text on each list or decision request. Fine at the 30-page cap; cache the keys per detection run if documents grow.
-- The review overlay assumes PdfPig and pdf.js agree on the page origin; true for QuestPDF output (no crop box offset or rotation). Check a rotated and a cropped PDF with the Word-exported samples.
+- The review overlay and redaction assume PdfPig, pdf.js and iText agree on the page origin. Rotation is now handled (S9, tested at 90/180/270); a MediaBox or CropBox with a non-zero origin is still untested. Check one with the Word-exported samples.

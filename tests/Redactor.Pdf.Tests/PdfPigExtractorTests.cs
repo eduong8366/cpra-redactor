@@ -55,6 +55,22 @@ public sealed class PdfPigExtractorTests
         string.Concat(text.Letters.Select(l => text.Slice(l.CharStart, l.CharEnd))).ShouldBe("alphabetagammadeltaepsilon");
     }
 
+    [Theory]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void Boxes_on_a_rotated_page_are_in_user_space_before_rotation(int rotation)
+    {
+        var text = _extractor.Extract(ExportFixtures.Rotated(rotation, "Rotated"));
+
+        // The fixture draws at (72, 700) in user space; PdfPig reports the turned page, which is turned back.
+        var first = text.Letters[0].Box;
+        first.X0.ShouldBe(72, tolerance: 1.5);
+        first.Y0.ShouldBeInRange(695, 702);
+        text.Letters.Select(l => l.Box.X0).ShouldBeInOrder(SortDirection.Ascending);
+        text.Pages[0].ShouldBe(new TextPage(1, 612, 792, rotation, 0, 7));
+    }
+
     [Fact]
     public void Page_geometry_is_recorded()
     {

@@ -100,3 +100,19 @@ export async function tabTo(page: Page, selector: string, maxPresses = 60): Prom
   }
   throw new Error(`${selector} was not reached with ${maxPresses} Tab presses`);
 }
+
+/**
+ * Decides every suggestion through the API: accepted, except phone numbers and emails, which are
+ * rejected (offices' own numbers, ADR 0008). Leaves nothing pending, so the review can be submitted.
+ */
+export async function decideAll(page: Page, documentId: number): Promise<void> {
+  const list = await (await page.request.get(`/api/v1/documents/${documentId}/suggestions`)).json();
+  for (const s of list.suggestions as { id: number; category: string; rowVersion: string }[]) {
+    const status = s.category === 'PHONE' || s.category === 'EMAIL' ? 'Rejected' : 'Accepted';
+    const response = await page.request.patch(`/api/v1/suggestions/${s.id}`, {
+      headers: await xsrf(page.context(), page.request),
+      data: { status, rowVersion: s.rowVersion },
+    });
+    expect(response.status(), await response.text()).toBe(200);
+  }
+}

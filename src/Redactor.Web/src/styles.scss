@@ -1124,6 +1124,57 @@ h3 {
 // --- Windows high contrast (forced colors) -------------------------------------------------------
 // The pattern fills and the selection ring are backgrounds and shadows, which forced colors remove.
 // Outlines, labels and symbols stay, so each mark keeps its number, category, decision and selection.
+// --- Approval and export --------------------------------------------------------------------------
+
+.workflow-panel {
+  max-width: 60rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+
+  h2:focus,
+  h3:focus {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.workflow-decision {
+  max-width: 40rem;
+
+  textarea {
+    width: 100%;
+  }
+}
+
+.workflow-comment {
+  white-space: pre-wrap;
+}
+
+.workflow-history {
+  padding-left: 1.25rem;
+
+  li + li {
+    margin-top: 0.25rem;
+  }
+}
+
+.export-report {
+  margin-top: 1.5rem;
+}
+
+.hash {
+  font-family: ui-monospace, monospace;
+  word-break: break-all;
+}
+
+// A failed check: a double outline and the word Failed, not only the color.
+.status-tag--failed {
+  border-style: double;
+  border-width: 3px;
+  color: var(--color-error);
+}
+
 @media (forced-colors: active) {
   .overlay-box {
     outline-color: CanvasText;

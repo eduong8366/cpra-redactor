@@ -3,7 +3,7 @@ using Redactor.Api.IntegrationTests.Infrastructure;
 
 namespace Redactor.Api.IntegrationTests;
 
-/// <summary>Who can call what. Grows as endpoints are added (extensions and holiday changes are Supervisor-only; approve and export join them in S9).</summary>
+/// <summary>Who can call what. Grows as endpoints are added (extensions, holiday changes, approval, return and export are Supervisor-only).</summary>
 [Collection(ApiTestGroup.Name)]
 public sealed class AuthorizationTests(ApiFactory factory)
 {
@@ -23,6 +23,13 @@ public sealed class AuthorizationTests(ApiFactory factory)
         { "GET", "/api/v1/audit" },
         { "GET", "/api/v1/audit/verify-chain" },
         { "GET", "/api/v1/documents/1/suggestions" },
+        { "GET", "/api/v1/documents/1/workflow" },
+        { "POST", "/api/v1/documents/1/submit" },
+        { "POST", "/api/v1/documents/1/approve" },
+        { "POST", "/api/v1/documents/1/return" },
+        { "POST", "/api/v1/documents/1/exports" },
+        { "GET", "/api/v1/exports/1" },
+        { "GET", "/api/v1/exports/1/file" },
         { "POST", "/api/v1/auth/logout" },
     };
 
@@ -66,6 +73,17 @@ public sealed class AuthorizationTests(ApiFactory factory)
         using var client = await factory.CreateSupervisorClientAsync();
 
         (await client.GetAsync(path)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/documents/1/approve")]
+    [InlineData("/api/v1/documents/1/return")]
+    [InlineData("/api/v1/documents/1/exports")]
+    public async Task Staff_cannot_approve_return_or_export(string path)
+    {
+        using var client = await factory.CreateStaffClientAsync();
+
+        (await client.PostAsync(path, new { comment = "x" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

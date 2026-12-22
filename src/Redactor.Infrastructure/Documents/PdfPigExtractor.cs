@@ -94,22 +94,15 @@ public sealed class PdfPigExtractor : IPdfExtractor
             {
                 foreach (var line in block.TextLines)
                 {
-                    lines.Add(new SourceLine(line.Words.Select(ToSourceWord).ToList()));
+                    lines.Add(new SourceLine(line.Words.Select(w => ToSourceWord(w, page)).ToList()));
                 }
             }
         }
 
-        return new SourcePage(page.Number, page.Width, page.Height, page.Rotation.Value, lines);
+        var (width, height) = PdfPigGeometry.UnrotatedSize(page);
+        return new SourcePage(page.Number, width, height, page.Rotation.Value, lines);
     }
 
-    private static SourceWord ToSourceWord(Word word) =>
-        new(word.Letters.Select(l => new SourceLetter(l.Value, ToBox(l.BoundingBox))).ToList());
-
-    /// <summary>The axis-aligned bounds of a possibly rotated rectangle.</summary>
-    private static BoundingBox ToBox(PdfRectangle r)
-    {
-        double[] xs = [r.BottomLeft.X, r.BottomRight.X, r.TopLeft.X, r.TopRight.X];
-        double[] ys = [r.BottomLeft.Y, r.BottomRight.Y, r.TopLeft.Y, r.TopRight.Y];
-        return new BoundingBox(xs.Min(), ys.Min(), xs.Max(), ys.Max());
-    }
+    private static SourceWord ToSourceWord(Word word, Page page) =>
+        new(word.Letters.Select(l => new SourceLetter(l.Value, PdfPigGeometry.ToUserSpace(l.BoundingBox, page))).ToList());
 }

@@ -571,6 +571,14 @@
         }
       </div>
     </div>
+
+    @if (suggestionsState() === 'ready') {
+      <app-workflow-panel
+        [documentId]="d.id"
+        [reviewKey]="suggestions()"
+        (statusChanged)="onWorkflowStatus($event)"
+      />
+    }
   }
 
   @if (auth.isSupervisor()) {

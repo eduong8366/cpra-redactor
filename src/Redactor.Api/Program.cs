@@ -8,6 +8,7 @@ using Redactor.Api.Deadlines;
 using Redactor.Api.Documents;
 using Redactor.Api.Requests;
 using Redactor.Api.Suggestions;
+using Redactor.Api.Workflow;
 using Redactor.Application.Common;
 using Redactor.Infrastructure;
 using Redactor.Infrastructure.Persistence;
@@ -131,6 +132,7 @@ api.MapRequestEndpoints();
 api.MapDeadlineEndpoints();
 api.MapDocumentEndpoints();
 api.MapSuggestionEndpoints();
+api.MapWorkflowEndpoints();
 api.MapAuditEndpoints();
 
 // Unknown /api routes must return 404, not the SPA shell.

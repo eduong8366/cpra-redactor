@@ -1,0 +1,251 @@
+<section class="workflow-panel" aria-labelledby="workflow-heading">
+  <h2 id="workflow-heading" #heading tabindex="-1">Approval and export</h2>
+
+  <p class="confirmation" role="status" aria-live="polite">{{ announcement() }}</p>
+
+  @if (error(); as message) {
+    <p class="callout callout--error" role="alert">{{ message }}</p>
+  }
+
+  @if (loadError(); as message) {
+    <p class="callout callout--error" role="alert">{{ message }}</p>
+  } @else if (state(); as s) {
+    @switch (s.status) {
+      @case ('Submitted') {
+        <p>
+          Submitted for approval by {{ s.submittedByUserName ?? 'a reviewer' }}
+          @if (s.submittedAtUtc) {
+            on {{ s.submittedAtUtc | date: 'medium' }}
+          }
+          . A supervisor approves the review or returns it with a comment.
+        </p>
+      }
+      @case ('Approved') {
+        <p>
+          Approved. A supervisor can now export the redacted PDF. The export is checked before it
+          can be downloaded.
+        </p>
+      }
+      @case ('Exported') {
+        <p>Exported. The latest verified export can be downloaded below.</p>
+      }
+      @default {
+        @if (s.pending > 0) {
+          <p>
+            {{ s.pending }} {{ s.pending === 1 ? 'suggestion is' : 'suggestions are' }} still
+            pending. Accept or reject each one, then submit the review for approval.
+          </p>
+        } @else {
+          <p>
+            Every suggestion is decided. Submit the review when you have read the whole document and
+            added any redactions the rules missed.
+          </p>
+        }
+        @if (s.status === 'Returned' && s.approvals[0]?.decision === 'Returned') {
+          <div class="callout">
+            <h3 class="callout__title">
+              Returned by {{ s.approvals[0].decidedByUserName ?? 'a supervisor' }}
+            </h3>
+            <p class="workflow-comment">{{ s.approvals[0].comment }}</p>
+          </div>
+        }
+      }
+    }
+
+    @if (s.canSubmit) {
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          [attr.aria-disabled]="working() ? 'true' : null"
+          (click)="submit()"
+        >
+          {{ working() === 'submit' ? 'Submitting…' : 'Submit for approval' }}
+        </button>
+      </div>
+    }
+
+    @if (showDecision()) {
+      <div class="workflow-decision">
+        <div class="field">
+          <label for="workflow-comment">
+            Comment
+            <span class="hint">(required to return; optional when approving)</span>
+          </label>
+          <textarea
+            id="workflow-comment"
+            #commentBox
+            rows="3"
+            [attr.maxlength]="commentMax"
+            [value]="comment()"
+            (input)="onComment($event)"
+            [attr.aria-invalid]="commentError() ? 'true' : null"
+            [attr.aria-describedby]="
+              commentError() ? 'workflow-comment-error' : 'workflow-comment-hint'
+            "
+          ></textarea>
+          <p id="workflow-comment-hint" class="hint">
+            The comment is kept with the approval history, not in the audit log.
+          </p>
+          @if (commentError(); as message) {
+            <p id="workflow-comment-error" class="field-error">{{ message }}</p>
+          }
+        </div>
+        @if (s.cannotApproveReason; as reason) {
+          <p class="callout">{{ reason }}</p>
+        }
+        <div class="actions">
+          @if (s.canDecide) {
+            <button
+              type="button"
+              class="button"
+              [attr.aria-disabled]="working() ? 'true' : null"
+              (click)="approve()"
+            >
+              {{ working() === 'approve' ? 'Approving…' : 'Approve' }}
+            </button>
+          }
+          @if (s.canReturn) {
+            <button
+              type="button"
+              class="button button--secondary"
+              [attr.aria-disabled]="working() ? 'true' : null"
+              (click)="returnForReview()"
+            >
+              {{ working() === 'return' ? 'Returning…' : 'Return for more review' }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (s.canExport) {
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          aria-describedby="export-hint"
+          [attr.aria-disabled]="working() ? 'true' : null"
+          (click)="export()"
+        >
+          {{
+            working() === 'export'
+              ? 'Exporting…'
+              : s.exports.length > 0
+                ? 'Export again'
+                : 'Export the redacted PDF'
+          }}
+        </button>
+      </div>
+      <p id="export-hint" class="hint">
+        Everything under the accepted redactions is removed from the file, not just covered, and the
+        file is rebuilt without metadata, comments, form fields or attachments. Then it is checked:
+        the download is offered only if every check passes.
+      </p>
+    }
+
+    @if (latestExport(); as x) {
+      <section class="export-report" aria-labelledby="export-report-heading">
+        <h3 id="export-report-heading" #reportHeading tabindex="-1">
+          Verification of the export of {{ x.createdAtUtc | date: 'medium' }}:
+          {{ x.verificationPassed ? 'passed' : 'failed' }}
+        </h3>
+        @if (x.verificationPassed) {
+          @if (x.canDownload) {
+            <p>
+              <a class="button" [href]="fileUrl(x.id)" download>
+                Download the redacted PDF
+                @if (x.sizeBytes) {
+                  ({{ formatBytes(x.sizeBytes) }})
+                }
+              </a>
+            </p>
+            <p class="hint">
+              Each download is recorded in the audit log. SHA-256:
+              <span class="hash">{{ x.sha256 }}</span>
+            </p>
+          } @else {
+            <p class="callout">
+              This export can no longer be downloaded: the document was returned or exported again.
+            </p>
+          }
+        } @else {
+          <p class="callout callout--error">
+            {{ failedChecks() }} of {{ x.report.checks.length }} checks failed, so the file was not
+            kept. Return the document to fix the redactions, or export again.
+          </p>
+        }
+        <div
+          class="table-scroll"
+          tabindex="0"
+          role="region"
+          aria-labelledby="export-report-heading"
+        >
+          <table class="data-table">
+            <caption class="visually-hidden">
+              Verification checks
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Check</th>
+                <th scope="col">Result</th>
+                <th scope="col">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of x.report.checks; track c.id) {
+                <tr>
+                  <td>{{ c.name }}</td>
+                  <td>
+                    <span
+                      class="status-tag"
+                      [class.status-tag--Accepted]="c.passed"
+                      [class.status-tag--failed]="!c.passed"
+                    >
+                      <span aria-hidden="true">{{ c.passed ? '✓' : '✗' }}</span>
+                      {{ c.passed ? 'Passed' : 'Failed' }}
+                    </span>
+                  </td>
+                  <td>
+                    {{ c.detail }}
+                    @if (c.suggestionIds?.length) {
+                      Suggestions: {{ c.suggestionIds!.join(', ') }}.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Engine: {{ x.engine }}.</p>
+      </section>
+    }
+
+    @if (s.approvals.length > 0 || s.exports.length > 0) {
+      <section aria-labelledby="workflow-history-heading">
+        <h3 id="workflow-history-heading">History</h3>
+        <ul class="workflow-history">
+          @for (a of s.approvals; track a.id) {
+            <li>
+              {{ a.decision === 'Approved' ? 'Approved' : 'Returned' }} by
+              {{ a.decidedByUserName ?? 'unknown user' }} on {{ a.decidedAtUtc | date: 'medium' }}
+              @if (a.comment) {
+                : <q>{{ a.comment }}</q>
+              }
+            </li>
+          }
+          @for (e of s.exports; track e.id) {
+            <li>
+              Export by {{ e.createdByUserName ?? 'unknown user' }} on
+              {{ e.createdAtUtc | date: 'medium' }}: verification
+              {{ e.verificationPassed ? 'passed' : 'failed'
+              }}{{ e.verificationPassed && !e.canDownload ? ', no longer downloadable' : '' }}.
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    <p role="status">Loading the approval status…</p>
+  }
+</section>

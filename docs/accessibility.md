@@ -62,13 +62,19 @@ Use NVDA (latest) with Firefox or Chrome on Windows, the mouse unplugged or unto
 | 19 | As `supervisor@demo.test`, open Holidays | The table is read with its column headers; Remove asks for confirmation and focus moves to the confirm button; Cancel returns focus |
 | 20 | Zoom the browser to 200%, then to 400% at 1280 px wide | No sideways scrolling of the page; all controls stay usable |
 | 21 | Turn on a Windows contrast theme and open Page images | Marks keep their outlines and "N Category ?" labels; the selected mark stands out |
+| 22 | Decide every suggestion, then find "Approval and export" (H) and press "Submit for approval" | "Submitted for approval." is announced; focus moves to the "Approval and export" heading; the list says decisions can no longer be changed |
+| 23 | As `supervisor@demo.test`, open the document and press "Return for more review" with no comment | "Say what the reviewer should change." is read; focus moves to the Comment field, which is reported as invalid |
+| 24 | Press "Approve" | "Approved. The document can now be exported." is announced |
+| 25 | Press "Export the redacted PDF" | "Redacting and checking the export…", then "Export ready. Every check passed…"; focus moves to the report heading ("Verification of the export of …: passed") |
+| 26 | Read the report table, then Tab to "Download the redacted PDF" and press Enter | Each row is read with its column headers and "Passed" or "Failed" in words; the browser downloads `…-redacted.pdf` |
 
 ### Results
 
 | Date | Who | Browser and screen reader | Steps | Result |
 |---|---|---|---|---|
 | 2026-12-21 | Automated (Playwright) | Installed Edge locally, Chromium in CI; no screen reader | Keyboard parts of 5–7, 10–11, 15–18; 20 (as 320 px and 640 px viewports); 21 (emulated forced colors) | Pass. axe: 0 violations on every page and state listed above |
-| — | — | NVDA | 1–21 | **Not run yet.** Needs a person listening; record the results here |
+| 2026-12-21 | Automated (Playwright, S9) | Installed Edge locally; no screen reader | Keyboard parts of 22–26 | Pass. axe: 0 violations on the approval panel ready to submit, awaiting a decision, with a comment error, and on the export report |
+| — | — | NVDA | 1–26 | **Not run yet.** Needs a person listening; record the results here |
 
 ### Notes from the automated pass
 - Under forced colors the category patterns are removed (`background-image: none`). The outline, label, symbol and selection remain, so no information is lost. The forced-colors stylesheet redraws the selection ring, which is a shadow, as a `Highlight` outline.

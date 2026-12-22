@@ -269,3 +269,62 @@ export interface PageArea {
 /** Either text ranges (one redaction per range) or one box on a page. */
 export type ManualRedaction =
   { category: string; ranges: TextRange[] } | { category: string; area: PageArea };
+
+export type ApprovalDecision = 'Approved' | 'Returned';
+
+/** A supervisor's decision on a submitted review. */
+export interface ApprovalEntry {
+  id: number;
+  decision: ApprovalDecision;
+  comment: string | null;
+  decidedByUserName: string | null;
+  decidedAtUtc: string;
+}
+
+/** One export attempt. A failed one keeps its report but no file. */
+export interface ExportSummary {
+  id: number;
+  verificationPassed: boolean;
+  /** Passed, the latest that passed, and the document is still exported. */
+  canDownload: boolean;
+  redactionCount: number;
+  sizeBytes: number | null;
+  sha256: string | null;
+  createdByUserName: string | null;
+  createdAtUtc: string;
+}
+
+/** The document's approval state and what the signed-in user may do next. */
+export interface WorkflowState {
+  documentId: number;
+  status: DocumentStatus;
+  submittedByUserName: string | null;
+  submittedAtUtc: string | null;
+  pending: number;
+  canSubmit: boolean;
+  canDecide: boolean;
+  /** Why this supervisor may return but not approve (they submitted the review). */
+  cannotApproveReason: string | null;
+  canReturn: boolean;
+  canExport: boolean;
+  /** Newest first. */
+  approvals: ApprovalEntry[];
+  /** Newest first. */
+  exports: ExportSummary[];
+}
+
+/** One check of an export. Details hold counts and pages, never document text. */
+export interface VerificationCheck {
+  id: string;
+  name: string;
+  passed: boolean;
+  detail: string;
+  suggestionIds: number[] | null;
+}
+
+export interface ExportDetail extends ExportSummary {
+  documentId: number;
+  requestId: number;
+  engine: string;
+  report: { passed: boolean; checks: VerificationCheck[] };
+}
