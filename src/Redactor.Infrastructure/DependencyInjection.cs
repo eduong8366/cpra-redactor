@@ -7,16 +7,20 @@ using Redactor.Application.Audit;
 using Redactor.Application.Common;
 using Redactor.Application.Deadlines;
 using Redactor.Application.Documents;
+using Redactor.Application.Exports;
 using Redactor.Application.Requests;
 using Redactor.Application.Suggestions;
+using Redactor.Application.Workflow;
 using Redactor.Infrastructure.Audit;
 using Redactor.Infrastructure.Common;
 using Redactor.Infrastructure.Deadlines;
 using Redactor.Infrastructure.Documents;
+using Redactor.Infrastructure.Exports;
 using Redactor.Infrastructure.Identity;
 using Redactor.Infrastructure.Persistence;
 using Redactor.Infrastructure.Requests;
 using Redactor.Infrastructure.Suggestions;
+using Redactor.Infrastructure.Workflow;
 
 namespace Redactor.Infrastructure;
 
@@ -49,6 +53,11 @@ public static class DependencyInjection
         services.AddScoped<IDeadlineService, DeadlineService>();
         services.AddScoped<IRecordsRequestService, RecordsRequestService>();
         services.AddScoped<ISuggestionService, SuggestionService>();
+        services.Configure<WorkflowOptions>(configuration.GetSection(WorkflowOptions.SectionName));
+        services.AddScoped<IWorkflowService, WorkflowService>();
+        services.AddSingleton<IPdfRedactor, PdfSweepRedactor>();
+        services.AddSingleton<IExportVerifier, ExportVerifier>();
+        services.AddScoped<IExportService, ExportService>();
 
         AddDocuments(services, configuration);
 

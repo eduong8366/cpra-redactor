@@ -40,6 +40,10 @@ public sealed class RedactorDbContext(DbContextOptions<RedactorDbContext> option
 
     public DbSet<SuggestionRegion> SuggestionRegions => Set<SuggestionRegion>();
 
+    public DbSet<Approval> Approvals => Set<Approval>();
+
+    public DbSet<DocumentExport> DocumentExports => Set<DocumentExport>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

@@ -22,6 +22,11 @@ public static class AuditActions
     public const string SuggestionAcceptedAll = "suggestion.accept_all";
     public const string SuggestionAddedManually = "suggestion.add_manual";
     public const string SuggestionRemovedManually = "suggestion.remove_manual";
+    public const string DocumentSubmitted = "document.submit";
+    public const string DocumentApproved = "document.approve";
+    public const string DocumentReturned = "document.return";
+    public const string ExportCreated = "export.create";
+    public const string ExportDownloaded = "export.download";
 }
 
 /// <summary>The actor role recorded for work done by the background worker rather than a signed-in user.</summary>
@@ -37,4 +42,5 @@ public static class AuditEntityTypes
     public const string Holiday = "Holiday";
     public const string Document = "Document";
     public const string Suggestion = "Suggestion";
+    public const string Export = "Export";
 }
