@@ -47,6 +47,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/audit/audit-log').then((m) => m.AuditLog),
   },
   {
+    path: 'holidays',
+    title: 'Holiday calendar' + suffix,
+    canActivate: [supervisorGuard],
+    loadComponent: () => import('./pages/holidays/holidays').then((m) => m.Holidays),
+  },
+  {
     path: 'status',
     title: 'System status' + suffix,
     loadComponent: () => import('./pages/status/status').then((m) => m.Status),

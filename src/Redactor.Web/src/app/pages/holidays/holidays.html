@@ -1,0 +1,136 @@
+<h1>Holiday calendar</h1>
+<p>
+  Deadlines count business days, and these dates are not business days. Adding or removing a holiday
+  changes deadlines calculated from now on; deadlines already set on requests stay as they are.
+</p>
+
+<p class="confirmation" role="status" aria-live="polite">{{ announcement() }}</p>
+
+<section aria-labelledby="holidays-table-heading">
+  <h2 id="holidays-table-heading" tabindex="-1">Holidays in {{ year() }}</h2>
+  <div class="field year-field">
+    <label for="holiday-year">Year</label>
+    <select id="holiday-year" [value]="year()" (change)="onYear($event)">
+      @for (y of years; track y) {
+        <option [value]="y" [selected]="y === year()">{{ y }}</option>
+      }
+    </select>
+  </div>
+
+  @if (loadError(); as message) {
+    <p class="callout callout--error" role="alert">{{ message }}</p>
+  } @else if (holidays(); as list) {
+    @if (list.length === 0) {
+      <p>There are no holidays for {{ year() }}.</p>
+    } @else {
+      <p class="result-summary">
+        {{ count() }} {{ count() === 1 ? 'holiday' : 'holidays' }} in {{ year() }}.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="holidays-table-heading">
+        <table class="data-table">
+          <caption class="visually-hidden">
+            Holidays in
+            {{
+              year()
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Name</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of list; track h.date) {
+              <tr>
+                <td>{{ dateOf(h) | date: 'EEEE, MMMM d, y' }}</td>
+                <td>{{ h.name }}</td>
+                <td>
+                  @if (confirming() === h.date) {
+                    <span class="actions">
+                      <button
+                        type="button"
+                        class="button button--danger"
+                        [id]="'confirm-' + h.date"
+                        [attr.aria-disabled]="removing() ? 'true' : null"
+                        (click)="remove(h)"
+                      >
+                        {{ removing() ? 'Removing…' : 'Yes, remove ' + h.name }}
+                      </button>
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="cancelRemove(h)"
+                      >
+                        Cancel
+                      </button>
+                    </span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="button button--secondary"
+                      [id]="'remove-' + h.date"
+                      (click)="askRemove(h)"
+                    >
+                      Remove<span class="visually-hidden"> {{ h.name }}</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <p role="status">Loading the holidays…</p>
+  }
+</section>
+
+<section aria-labelledby="add-holiday-heading">
+  <h2 id="add-holiday-heading">Add a holiday</h2>
+  <app-error-summary [items]="errors()" />
+  <form class="form" novalidate (submit)="add($event)">
+    <div class="field" [class.field--error]="errorFor('holiday-date')">
+      <label for="holiday-date">Date</label>
+      @if (errorFor('holiday-date'); as message) {
+        <p class="field-error" id="holiday-date-error">
+          <span class="visually-hidden">Error:</span> {{ message }}
+        </p>
+      }
+      <input
+        id="holiday-date"
+        type="date"
+        [value]="date()"
+        [attr.aria-invalid]="errorFor('holiday-date') ? 'true' : null"
+        [attr.aria-describedby]="errorFor('holiday-date') ? 'holiday-date-error' : null"
+        (input)="onDate($event)"
+      />
+    </div>
+    <div class="field" [class.field--error]="errorFor('holiday-name')">
+      <label for="holiday-name">Name</label>
+      <p class="hint" id="holiday-name-hint">For example, Lincoln's Birthday (observed).</p>
+      @if (errorFor('holiday-name'); as message) {
+        <p class="field-error" id="holiday-name-error">
+          <span class="visually-hidden">Error:</span> {{ message }}
+        </p>
+      }
+      <input
+        id="holiday-name"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="nameMaxLength"
+        [value]="name()"
+        [attr.aria-invalid]="errorFor('holiday-name') ? 'true' : null"
+        [attr.aria-describedby]="
+          'holiday-name-hint' + (errorFor('holiday-name') ? ' holiday-name-error' : '')
+        "
+        (input)="onName($event)"
+      />
+    </div>
+    <button type="submit" class="button" [attr.aria-disabled]="saving() ? 'true' : null">
+      {{ saving() ? 'Adding…' : 'Add holiday' }}
+    </button>
+  </form>
+</section>
