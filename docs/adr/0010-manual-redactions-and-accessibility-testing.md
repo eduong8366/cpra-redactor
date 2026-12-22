@@ -40,7 +40,7 @@ The rules find numbers with a fixed format. They do not find names, home address
 
 ## Consequences
 - Forced colors removes the category patterns (they are CSS backgrounds). The forced-colors test confirmed this: `background-image` is `none`. Outlines, the "3 Phone ?" labels and the selection ring (redrawn as a `Highlight` outline) remain, so each mark keeps its number, category, status and selection. The pattern is a redundant cue there, not the only one.
-- The tests found two real problems, both fixed in S8: the search missed a name broken after its hyphen in a table cell, and visually hidden text in a wide table (absolutely positioned) escaped its scroll region and widened the page at 320 px. `.table-scroll` is now positioned.
+- The tests found three real problems, all fixed in S8. The search missed a name broken after its hyphen in a table cell. Visually hidden text in a wide table (absolutely positioned) escaped its scroll region and widened the page at 320 px, so `.table-scroll` is now positioned. In CI, an overlay label near the right edge stuck out past the page at 320 px, so labels of marks in the right half now grow leftwards.
 - Searching runs in the browser on the text it already has. It is fine at the 30-page cap. For much larger documents it would need a server-side search that returns offsets.
 - A manual box over an image produces a suggestion with no text. The list says "Box with no text (a picture or a signature)", and it never joins an occurrence group.
 - "Mark every occurrence of a selection across the document" is the search plus Select all. There is no automatic propagation: a reviewer sees each match before it is redacted.

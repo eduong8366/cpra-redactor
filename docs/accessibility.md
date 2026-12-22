@@ -73,4 +73,5 @@ Use NVDA (latest) with Firefox or Chrome on Windows, the mouse unplugged or unto
 ### Notes from the automated pass
 - Under forced colors the category patterns are removed (`background-image: none`). The outline, label, symbol and selection remain, so no information is lost. The forced-colors stylesheet redraws the selection ring, which is a shadow, as a `Highlight` outline.
 - At 320 px the holiday table first widened the page: visually hidden text in its Remove buttons is absolutely positioned and escaped the table's scroll region. Fixed by positioning `.table-scroll`.
+- In CI (Chromium on Linux, with different font metrics) a page-overlay label near the right edge stuck out 5 px past the page at 320 px. Labels of marks in the right half of the page now grow leftwards from the box's right edge.
 - The text search first missed `Kowalski-` / `Nakamura` split across two lines of a table cell. The search now accepts a line break inside a word.

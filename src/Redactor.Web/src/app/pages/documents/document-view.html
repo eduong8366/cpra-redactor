@@ -455,7 +455,12 @@
                         <span
                           class="overlay-label"
                           [class.overlay-label--selected]="mark.selected"
-                          [style.left.%]="percent(mark.boxes[0].left)"
+                          [style.left.%]="mark.labelAtEnd ? null : percent(mark.boxes[0].left)"
+                          [style.right.%]="
+                            mark.labelAtEnd
+                              ? percent(1 - mark.boxes[0].left - mark.boxes[0].width)
+                              : null
+                          "
                           [style.top.%]="percent(mark.boxes[0].top)"
                           >{{ mark.number }} {{ mark.style.label }}
                           {{ statusSymbols[mark.status] }}</span

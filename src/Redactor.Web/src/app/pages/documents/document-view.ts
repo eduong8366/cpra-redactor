@@ -80,6 +80,11 @@ interface OverlayMark {
   selected: boolean;
   style: CategoryStyle;
   boxes: PageFraction[];
+  /**
+   * In the right half of the page the label is anchored to the box's right edge and grows leftwards,
+   * so it never sticks out past the page on a narrow screen (WCAG 1.4.10).
+   */
+  labelAtEnd: boolean;
 }
 
 /**
@@ -233,7 +238,8 @@ export class DocumentView {
           .filter((r) => r.pageNumber === page)
           .map((r) => g.toFraction(r.x0, r.y0, r.x1, r.y1)),
       }))
-      .filter((m) => m.boxes.length > 0);
+      .filter((m) => m.boxes.length > 0)
+      .map((m) => ({ ...m, labelAtEnd: m.boxes[0].left > 0.5 }));
   });
 
   /** The categories marked on the page shown, for the legend. */
