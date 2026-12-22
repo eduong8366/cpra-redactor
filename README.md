@@ -110,3 +110,12 @@ dotnet run --project tools/Redactor.SyntheticData -- show dev-010            # a
 ```
 
 Labels are offsets into the text the application's own extractor produces. Generation fails if any value cannot be found there. Values that wrap across lines, break inside a table cell or continue on the next page are tagged, so the evaluation can report them separately. See the [labeling guide](docs/labeling-guide.md) and [ADR 0007](docs/adr/0007-synthetic-dataset-and-gold-labels.md).
+
+## Detection and evaluation
+After extraction, the worker runs pattern rules for Social Security, phone, card, bank account, routing and driver's license numbers, email addresses and dates of birth. Checksums (Luhn, ABA), validity checks and nearby labels (just before the value, to its left, or the table column header) keep look-alikes such as case numbers out. Each suggestion stores offsets and page rectangles built from letter boxes, never the text; the document page lists them. Names, home addresses and medical details are left to the AI detector (S10). See [ADR 0008](docs/adr/0008-rule-detection-and-evaluation.md).
+
+```bash
+dotnet run --project tools/Redactor.Eval -- --split dev   # writes docs/eval/rules-only-dev.md and .json
+```
+
+The rules-only baseline on the `dev` split: in the categories the rules cover, recall 100%, precision 66.8% (the false positives are offices' phone numbers and staff emails, which the labeling guide releases) and no leaked characters; over all categories, recall 40.9%. The full [report](docs/eval/rules-only-dev.md) lists every miss and false positive. The `test` split is held out for S11.
