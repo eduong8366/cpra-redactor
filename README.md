@@ -44,12 +44,12 @@ Demo accounts:
 
 | Email | Role | Can |
 |---|---|---|
-| `staff@demo.test` | Staff | Create and edit records requests, see deadlines and preview them, upload PDFs and read their extracted text |
-| `supervisor@demo.test` | Supervisor | Everything Staff can, plus extend a deadline, change the holiday calendar, delete documents, and view the audit log and verify its hash chain |
+| `staff@demo.test` | Staff | Create and edit records requests, see deadlines and preview them, upload PDFs, review suggestions, submit a review for approval and download an approved export |
+| `supervisor@demo.test` | Supervisor | Everything Staff can, plus approve or return a review, export the redacted PDF, extend a deadline, change the holiday calendar, delete documents, and view the audit log and verify its hash chain |
 
 For front-end development with live reload, run the API as above and start `npm start` in `src/Redactor.Web`, then open http://localhost:4200 (API calls are proxied).
 
-Uploaded files are stored under `src/Redactor.Api/.storage/documents` (gitignored). Set `Storage:Provider` to `Blob` with `Storage:BlobServiceUri` to use Azure Blob Storage with a managed identity instead.
+Uploaded files and exports are stored under `src/Redactor.Api/.storage/documents` (gitignored). Set `Storage:Provider` to `Blob` with `Storage:BlobServiceUri` to use Azure Blob Storage with a managed identity instead.
 
 To change the schema: `dotnet tool restore`, then
 `dotnet ef migrations add <Name> --project src/Redactor.Infrastructure --startup-project src/Redactor.Api --output-dir Persistence/Migrations`.
@@ -67,7 +67,7 @@ cd src/Redactor.Web
 npm run lint && npm run test:ci  # frontend
 ```
 
-The Playwright and axe suite in `tests/Redactor.Web.E2E` starts the API with its own database and checks every page for WCAG 2.1 AA violations, the review flow with the keyboard only, reflow at 320 px and forced colors. See [docs/accessibility.md](docs/accessibility.md) for how to run it and for the manual NVDA script.
+The Playwright and axe suite in `tests/Redactor.Web.E2E` starts the API with its own database and checks every page for WCAG 2.1 AA violations, the review flow with the keyboard only, the approval and export flow, reflow at 320 px and forced colors. See [docs/accessibility.md](docs/accessibility.md) for how to run it and for the manual NVDA script.
 
 API integration tests create a throwaway database for each test fixture. They use LocalDB on Windows, a Testcontainers SQL Server elsewhere (CI), or the server in `REDACTOR_TEST_SQL` (a connection string, or `container` to force Docker).
 
@@ -131,3 +131,13 @@ Reviewers add what the rules miss under **Add a redaction**: search for the text
 The target is WCAG 2.1 AA. axe runs on every page in CI with zero violations allowed. The keyboard shortcuts, the manual NVDA and keyboard test script and its results are in [docs/accessibility.md](docs/accessibility.md).
 
 Supervisors manage the holiday calendar that the deadline engine skips under **Holidays**.
+
+## Approval and export
+When every suggestion is decided, the reviewer submits the review. A supervisor approves it, or returns it with a comment saying what to change. The person who submitted cannot approve their own review (`Workflow:RequireSeparateApprover`). An approved document is exported in four steps:
+
+1. Everything under the accepted redactions, manual boxes included, is **removed from the file** with iText pdfSweep: glyphs, vector paths and image pixels. A black box is drawn in its place.
+2. The file is rebuilt from page content and resources only. Metadata, comments, form fields, bookmarks, attachments, scripts, layers and alternate text are left behind, and the file is written as one revision.
+3. Nine checks run on the result. Two extractors (PdfPig and iText) and a raw-byte scan must not find any redacted value. No character may remain under a box, and no hidden structure may survive. The file must have one revision, every box must be drawn, and text away from the boxes must be kept.
+4. The file is stored and offered for download **only if every check passes**. A failed export keeps its report, which names the failed checks and the suggestions involved, never the values.
+
+Each download is audited. Returning a document withdraws its export. Exports are deleted with their document after 7 days. The leak test runs the same checks on all 100 synthetic documents with every sensitive item redacted. See [ADR 0011](docs/adr/0011-approval-workflow-and-verified-export.md). Redacting an image needs a Windows host (System.Drawing). Elsewhere, a box over an image fails the export instead of leaving the pixels.
