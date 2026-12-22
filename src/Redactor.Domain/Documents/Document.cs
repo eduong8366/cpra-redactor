@@ -118,7 +118,24 @@ public sealed class Document
         return clean.Length <= FileNameMaxLength ? clean : clean[..FileNameMaxLength];
     }
 
-    public bool CanReprocess => Status == DocumentStatus.Failed;
+    /// <summary>
+    /// A failed document, or one nobody has started reviewing (no decision recorded yet, so reprocessing loses
+    /// no work). Documents extracted before rule detection existed get their suggestions this way.
+    /// </summary>
+    public bool CanReprocess => Status is DocumentStatus.Failed or DocumentStatus.ReadyForReview;
+
+    /// <summary>Suggestions can be accepted or rejected: before submission, or after a supervisor returned it.</summary>
+    public bool CanReview => IsOpenForReview(Status);
+
+    public static bool IsOpenForReview(DocumentStatus status) =>
+        status is DocumentStatus.ReadyForReview or DocumentStatus.InReview or DocumentStatus.Returned;
+
+    /// <summary>
+    /// The document status after a reviewer decision: the first decision starts the review. Shared with the
+    /// service, which applies it with a conditional update so concurrent first decisions do not conflict.
+    /// </summary>
+    public static DocumentStatus StatusAfterDecision(DocumentStatus status) =>
+        status == DocumentStatus.ReadyForReview ? DocumentStatus.InReview : status;
 
     /// <summary>A worker has picked up the extraction job (again, on a retry).</summary>
     public void StartProcessing()
@@ -152,14 +169,14 @@ public sealed class Document
         ProcessedAtUtc = nowUtc;
     }
 
-    /// <summary>Queues a failed document for another attempt.</summary>
+    /// <summary>Queues a failed or not yet reviewed document for another attempt.</summary>
     public void Requeue()
     {
         if (!CanReprocess)
         {
             throw new DomainValidationException(new Dictionary<string, string[]>
             {
-                [nameof(Status)] = ["Only a document whose processing failed can be processed again."],
+                [nameof(Status)] = ["Only a document whose processing failed, or whose review has not started, can be processed again."],
             });
         }
 

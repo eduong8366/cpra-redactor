@@ -164,6 +164,30 @@ public sealed class Suggestion
         return suggestion;
     }
 
+    /// <summary>
+    /// Records a reviewer's decision. Pending undoes an earlier decision and clears who made it (the audit log
+    /// keeps the history). Returns false when the status is already the requested one.
+    /// </summary>
+    public bool Decide(SuggestionStatus status, string userId, DateTime nowUtc)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown suggestion status.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        if (status == Status)
+        {
+            return false;
+        }
+
+        Status = status;
+        var decided = status != SuggestionStatus.Pending;
+        DecidedByUserId = decided ? userId : null;
+        DecidedAtUtc = decided ? nowUtc : null;
+        return true;
+    }
+
     private static string? Truncate(string? value, int max) => value is null || value.Length <= max ? value : value[..max];
 }
 

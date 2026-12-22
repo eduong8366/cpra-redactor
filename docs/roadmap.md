@@ -11,8 +11,8 @@ Each milestone ends with a working demo.
 | S4 | Upload and text extraction with coordinates | ✅ Done |
 | S5 | Synthetic dataset generator and labels | ✅ Done |
 | S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | ✅ Done |
-| S7 | Review screen | ⏭ Next |
-| S8 | Manual redactions and accessibility hardening | |
+| S7 | Review screen | ✅ Done |
+| S8 | Manual redactions and accessibility hardening | ⏭ Next |
 | S9 | Approval workflow and true-redaction export with verification | |
 | S10 | LLM detector (local and fake providers) | |
 | S11 | Azure setup and AI evaluation | |
@@ -81,15 +81,25 @@ Each milestone ends with a working demo.
 - Smoke run against the local API with `dev-010.pdf`: 15 suggestions, rejoined emails, page-4 regions; the API log held ids and counts only.
 - Tests: 84 detection (rules, look-alikes, wrapped and broken values, furniture, regions, locator, scorer), 3 eval (a fresh dev run reproduces the committed summary; `test` refused), 112 API integration (4 new: suggestions point into the text, audit has counts only, 404, delete removes suggestions), 81 Vitest.
 
-## S7 – next
-- Branch `s07-review`.
-- Review screen: pdf.js canvas with an overlay drawn from `SuggestionRegions` (pattern and label per category, never color alone), a suggestion listbox with roving tabindex, Accept / Reject / Accept all occurrences, two-way sync between list, page and text view.
-- Decision endpoints on `Suggestion` (`RowVersion`, 409 handling, audited), live-region announcements and a progress indicator.
-- Documents processed before S6 have no suggestions; decide whether reprocessing a ready document should be allowed (it is Failed-only today).
+## S7 – done
+- Branch `s07-review`. [ADR 0009](adr/0009-review-decisions-and-review-screen.md).
+- Domain: `Suggestion.Decide` (who and when; Pending undoes), `Document.CanReview` (ReadyForReview, InReview, Returned) and the first decision moving a document to InReview. Reprocessing is now allowed while a document is ReadyForReview (no decision yet), which is how documents extracted before S6 get suggestions; once review starts it is refused.
+- `Redactor.Detection.Occurrences`: the normalized key that groups repeats of a value (emails ignore case and whitespace; other values keep letters and digits only). Groups are computed on read from the text; only a group id and count are served, nothing is stored.
+- API: `PATCH /suggestions/{id}` (`{status, rowVersion}`) and `POST /suggestions/{id}/accept-all-occurrences` (pending repeats only; rejected ones are kept and counted as skipped). Both check the row version before and on save (409), refuse documents no longer open for review (409), move the document to InReview with a conditional update, and are audited (`suggestion.decide`, `suggestion.accept_all`) with ids, categories and statuses only. The list now carries the document status, `canReview`, progress, row versions, decider and time, and occurrence groups. Row-version decoding moved to a shared helper. No schema change.
+- SPA: the document page is the review screen. A listbox with a roving tabindex (arrows, Home, End; A, R, U while focused), a detail panel with Accept, Reject, Accept all N occurrences and Undo, a `<progress>` and a sentence of totals, live-region announcements that move on to the next pending item, and a reload with an alert on 409. The text view outlines and numbers each suggestion (the tag selects it in the list); the page view draws them over the pdf.js canvas as percentage-positioned boxes (pattern and label per category, outline and symbol per status, a legend, a ring on the selection). Selecting anywhere syncs the other views. Read-only once a document is submitted; a "Check it with the rules" button for documents processed before S6.
+- Browser check in headless Edge (puppeteer-core from a scratch folder) on `dev-010.pdf`: 8 Tabs reach the list, all 15 suggestions decided with single keys, every decision announced, U undid one, End turned the page view to page 4. No console errors or failed requests, and the API log held no values. The check found that the page image rendered at 300 px (measured on the wrapper instead of the column) and that solid outlines hid accepted values; both fixed.
+- Tests: 112 domain (16 new: decisions, review states, reprocessing), 90 detection (6 new: occurrence keys), 123 API integration (12 new: accept, change and undo, stale token, malformed input, unknown id, submitted document, occurrence groups, accept all keeping rejections, audit without values, reprocessing before and after review starts), 104 Vitest (23 new: review model, listbox keyboard behavior, review screen flows, overlay, conflict, read-only).
+
+## S8 – next
+- Branch `s08-manual-a11y`.
+- Manual redactions: select text in the text view (keyboard too) or draw a box on the page (mouse, with a keyboard equivalent); `POST /documents/{id}/suggestions` with source Manual. Occurrence groups already cover manual suggestions.
+- Make the review keys (A, R, U) configurable or able to be turned off (WCAG 2.1.4).
+- Playwright and axe in CI; the NVDA and keyboard script in `docs/accessibility.md`; 200% zoom and 320 px reflow; forced-colors check of the overlay (pattern fills are CSS backgrounds that high-contrast mode removes; outlines and labels remain).
+- A small Supervisor page for the holiday calendar (open issue).
 
 ## Open issues
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S5 were merged in PRs #1–#4; merge `s06-rules-eval` once CI passes.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S6 were merged in PRs #1–#5; merge `s07-review` once CI passes.
 - AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
 - Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
 - There is no UI for the holiday calendar yet (API only). Add a small Supervisor page, possibly with S8.
@@ -98,7 +108,7 @@ Each milestone ends with a working demo.
 - The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Consider in S9 or S12.
 - S12: add forwarded-headers handling for App Service so HTTPS detection and per-address rate limiting see the client, not the proxy.
 - CI warns that actions/checkout@v4, setup-dotnet@v4, setup-node@v4, upload-artifact@v4 and gitleaks-action@v2 target Node 20 (the runner forces them onto Node 24). Bump them when newer majors exist.
-- The UI has been checked with unit tests and HTTP smoke tests, not yet in a browser with a screen reader; the axe and Playwright pass is planned for S8.
+- The UI has been checked with unit tests, HTTP smoke tests and headless Edge runs (S5, S7), not yet with a screen reader; the axe and Playwright pass is planned for S8.
 - Optional: install gitleaks locally and add it as a pre-commit hook.
 - The pdf.js page view has now been checked in headless Edge (S5) but not with a screen reader or at 200% zoom; that is part of the S8 Playwright and NVDA pass.
 - The Blob document store is untested against Azure (no Azurite in CI). Test it in S12 with the managed identity, add the Blob lifecycle rule as a backstop to the purge, and add a storage check to `/health/ready`.
@@ -106,7 +116,10 @@ Each milestone ends with a working demo.
 - PdfPig reading order held on every S5 layout (tables, a two-column form, address blocks). It is still untested on multi-column flowing text and on PDFs from other producers (Word, OCR), since all synthetic files come from QuestPDF.
 - Deleting a request is not possible, so documents never orphan; if request deletion is added, decide what happens to their documents (the FK is `Restrict`).
 - Changing a template rewrites all 100 PDFs (about 4.6 MB). Regenerate only when a template or the extractor changes, and record the new dataset hash in eval reports.
-- The local development database has two check requests with synthetic uploads (S5 browser check, S6 smoke run); the documents purge after 7 days.
+- The local development database has check requests with synthetic uploads (S5 browser check, S6 smoke run, three S7 review runs); the documents purge after 7 days.
 - Rules flag every phone number and email, so offices' numbers and staff emails are 140 of the dev false positives. An agency allow-list (own email domain, published numbers) would remove most of them; it is left out of the rules-only baseline on purpose (ADR 0008). Revisit after S11.
 - The rule heuristics (page furniture, cell continuation, column headers) are only tested on QuestPDF output. Try a few Word-exported and multi-column PDFs before S11.
 - Change `RuleEngine.Version` (now `rules-1`) whenever a rule changes after this merge, and rerun the eval in the same commit (a test enforces the summary).
+- Bulk decisions (`POST /documents/{id}/suggestions/bulk` in the plan) are not built; Accept all occurrences covers the repeated-value case. Add them if reviewers ask for "accept all of this category".
+- Occurrence groups read the document text on each list or decision request. Fine at the 30-page cap; cache the keys per detection run if documents grow.
+- The review overlay assumes PdfPig and pdf.js agree on the page origin; true for QuestPDF output (no crop box offset or rotation). Check a rotated and a cropped PDF with the Word-exported samples.

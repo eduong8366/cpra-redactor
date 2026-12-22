@@ -15,8 +15,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, EMPTY, filter, Subscription, switchMap, timer } from 'rxjs';
-import { DocumentSummary, DocumentText, SuggestionList } from '../../core/api-types';
+import { catchError, EMPTY, filter, Observable, Subscription, switchMap, timer } from 'rxjs';
+import {
+  DocumentSummary,
+  DocumentText,
+  SuggestionDecision,
+  SuggestionList,
+  SuggestionStatus,
+} from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { toProblem } from '../../core/problem';
 import {
@@ -25,37 +31,55 @@ import {
   formatBytes,
   isProcessing,
 } from './documents.service';
-import { PdfHandle, PdfRenderer } from './pdf-renderer';
+import { PageFraction, PageGeometry, PdfHandle, PdfRenderer } from './pdf-renderer';
+import {
+  applyUpdates,
+  categoryStyle,
+  CategoryStyle,
+  nextPendingIndex,
+  pendingText,
+  progressText,
+  ReviewRow,
+  reviewRows,
+  statusMeanings,
+  statusSymbols,
+  statusWords,
+  textPages,
+} from './review-model';
+import { ReviewAction, SuggestionListbox } from './suggestion-listbox';
 
 const pollMs = 2000;
 const maxPageWidth = 900;
 
 type View = 'text' | 'pages';
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+type Decision = ReviewAction | 'acceptAll';
 
-interface TextPageView {
-  pageNumber: number;
-  lines: string[];
-}
+const decisionStatus: Record<ReviewAction, SuggestionStatus> = {
+  accept: 'Accepted',
+  reject: 'Rejected',
+  undo: 'Pending',
+};
 
-/** A suggestion as the list shows it: the value is read from the extracted text by offset. */
-export interface SuggestionRow {
+/** A suggestion's rectangles on the page shown, as percentages of the page. */
+interface OverlayMark {
   id: number;
   number: number;
-  categoryName: string;
-  value: string;
-  pages: string;
-  reason: string;
-  confidence: string;
+  status: SuggestionStatus;
+  selected: boolean;
+  style: CategoryStyle;
+  boxes: PageFraction[];
 }
 
 /**
- * One document: its status, the extracted text (the accessible view, and the source of truth for
- * detection) and the page images rendered by pdf.js.
+ * One document and its review: the suggestion list with Accept, Reject and Accept all occurrences, the
+ * extracted text (the accessible view, and the source of truth for detection) and the page images
+ * rendered by pdf.js with the suggestions drawn over them. Selecting a suggestion in any of the three
+ * selects it in the others.
  */
 @Component({
   selector: 'app-document-view',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, SuggestionListbox],
   templateUrl: './document-view.html',
 })
 export class DocumentView {
@@ -71,6 +95,9 @@ export class DocumentView {
 
   protected readonly statusLabel = documentStatusLabel;
   protected readonly formatBytes = formatBytes;
+  protected readonly statusWords = statusWords;
+  protected readonly statusSymbols = statusSymbols;
+  protected readonly statusMeanings = statusMeanings;
 
   protected readonly doc = signal<DocumentSummary | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -87,6 +114,13 @@ export class DocumentView {
   protected readonly pdf = signal<PdfHandle | null>(null);
   protected readonly pdfState = signal<LoadState>('idle');
   protected readonly page = signal(1);
+  private readonly geometry = signal<PageGeometry | null>(null);
+
+  protected readonly suggestions = signal<SuggestionList | null>(null);
+  protected readonly suggestionsState = signal<LoadState>('idle');
+  protected readonly selectedId = signal<number | null>(null);
+  protected readonly deciding = signal(false);
+  protected readonly reviewError = signal<string | null>(null);
 
   protected readonly processing = computed(() => {
     const d = this.doc();
@@ -102,59 +136,74 @@ export class DocumentView {
     () => this.pdf()?.pageCount ?? this.doc()?.pageCount ?? 0,
   );
 
-  protected readonly textPages = computed<TextPageView[]>(() => {
-    const t = this.text();
-    if (!t) {
-      return [];
-    }
-    return t.pages.map((p) => {
-      const pageText = t.text.slice(p.charStart, p.charEnd);
-      return { pageNumber: p.pageNumber, lines: pageText.length > 0 ? pageText.split('\n') : [] };
-    });
-  });
-
-  protected readonly wordCount = computed(() => this.text()?.words.length ?? 0);
-
-  protected readonly suggestions = signal<SuggestionList | null>(null);
-  protected readonly suggestionsState = signal<LoadState>('idle');
-
-  protected readonly suggestionRows = computed<SuggestionRow[]>(() => {
+  protected readonly rows = computed<ReviewRow[]>(() => {
     const list = this.suggestions();
     const t = this.text();
-    if (!list || !t) {
-      return [];
-    }
-    return list.suggestions.map((s, i) => ({
-      id: s.id,
-      number: i + 1,
-      categoryName: s.categoryName,
-      value: s.segments
-        .map((seg) => t.text.slice(seg.start, seg.end).replace(/\s+/g, ' '))
-        .join(' … '),
-      pages: pageRange(s.regions.map((r) => r.pageNumber)),
-      reason: s.reason,
-      confidence: s.confidence === null ? 'Not given' : `${Math.round(s.confidence * 100)}%`,
-    }));
+    return list && t ? reviewRows(list.suggestions, t) : [];
   });
 
-  /** "3 items: 2 Personal phone number, 1 Social Security number". */
-  protected readonly suggestionSummary = computed(() => {
-    const list = this.suggestions();
-    if (!list) {
-      return '';
-    }
-    const counts = new Map<string, number>();
-    for (const s of list.suggestions) {
-      counts.set(s.categoryName, (counts.get(s.categoryName) ?? 0) + 1);
-    }
-    const parts = [...counts].map(([name, n]) => `${n} ${name}`).join(', ');
-    const total = list.suggestions.length;
-    return `${total} ${total === 1 ? 'item' : 'items'}: ${parts}.`;
+  protected readonly selectedRow = computed(
+    () => this.rows().find((r) => r.id === this.selectedId()) ?? null,
+  );
+
+  protected readonly canReview = computed(() => this.suggestions()?.canReview ?? false);
+
+  protected readonly progress = computed(() => this.suggestions()?.progress ?? null);
+
+  protected readonly progressSummary = computed(() => {
+    const p = this.progress();
+    return p ? progressText(p) : '';
   });
+
+  /** Documents extracted before rule detection existed have no detection run. */
+  protected readonly neverChecked = computed(() => this.suggestions()?.runs.length === 0);
 
   protected readonly rulesVersion = computed(
     () => this.suggestions()?.runs.find((r) => r.kind === 'Rules')?.version ?? null,
   );
+
+  protected readonly pages = computed(() => {
+    const t = this.text();
+    return t ? textPages(t, this.suggestions()?.suggestions ?? []) : [];
+  });
+
+  protected readonly wordCount = computed(() => this.text()?.words.length ?? 0);
+
+  protected readonly rowById = computed(() => new Map(this.rows().map((r) => [r.id, r])));
+
+  protected readonly overlayMarks = computed<OverlayMark[]>(() => {
+    const g = this.geometry();
+    const page = this.page();
+    if (!g || g.pageNumber !== page) {
+      return [];
+    }
+    const selected = this.selectedId();
+    return this.rows()
+      .map((row) => ({
+        id: row.id,
+        number: row.number,
+        status: row.suggestion.status,
+        selected: row.id === selected,
+        style: row.style,
+        boxes: row.suggestion.regions
+          .filter((r) => r.pageNumber === page)
+          .map((r) => g.toFraction(r.x0, r.y0, r.x1, r.y1)),
+      }))
+      .filter((m) => m.boxes.length > 0);
+  });
+
+  /** The categories marked on the page shown, for the legend. */
+  protected readonly legend = computed(() => {
+    const seen = new Map<string, CategoryStyle & { name: string }>();
+    for (const mark of this.overlayMarks()) {
+      const row = this.rowById().get(mark.id)!;
+      seen.set(row.suggestion.category, {
+        ...categoryStyle(row.suggestion.category),
+        name: row.suggestion.categoryName,
+      });
+    }
+    return [...seen.values()];
+  });
 
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
@@ -205,9 +254,44 @@ export class DocumentView {
       const pdf = this.pdf();
       const page = this.page();
       if (canvas && pdf) {
-        const width = Math.min(canvas.parentElement?.clientWidth || maxPageWidth, maxPageWidth);
-        pdf.render(page, canvas, width).catch(() => this.pdfState.set('error'));
+        // Measured on the column, not the stage around the canvas, which shrinks to fit the canvas.
+        const column = canvas.closest<HTMLElement>('.page-canvas')?.clientWidth;
+        const width = Math.min(column || maxPageWidth, maxPageWidth);
+        pdf.render(page, canvas, width).then(
+          (geometry) => {
+            if (geometry.pageNumber === this.page()) {
+              this.geometry.set(geometry);
+            }
+          },
+          () => this.pdfState.set('error'),
+        );
       }
+    });
+
+    // The selection drives the views: the page view turns to the suggestion's page, the text view
+    // scrolls its mark into view.
+    effect(() => {
+      const id = this.selectedId();
+      const view = this.view();
+      if (id === null) {
+        return;
+      }
+      untracked(() => {
+        const row = this.rowById().get(id);
+        if (!row) {
+          return;
+        }
+        if (view === 'pages') {
+          if (row.pages.length > 0 && !row.pages.includes(this.page())) {
+            this.page.set(row.pages[0]);
+          }
+        } else {
+          afterNextRender(
+            () => document.getElementById(`mark-${id}`)?.scrollIntoView?.({ block: 'nearest' }),
+            { injector: this.injector },
+          );
+        }
+      });
     });
 
     this.destroyRef.onDestroy(() => {
@@ -238,7 +322,72 @@ export class DocumentView {
 
   protected canvasLabel(): string {
     const d = this.doc();
-    return `Page ${this.page()} of ${this.pageCount()} of ${d?.fileName ?? 'the document'}, as an image. The same text is in the extracted text view.`;
+    const marks = this.overlayMarks().length;
+    const marked =
+      marks === 0
+        ? 'No suggestions are marked on this page.'
+        : `${marks} ${marks === 1 ? 'suggestion is' : 'suggestions are'} marked on this page; they are listed under Review suggestions.`;
+    return `Page ${this.page()} of ${this.pageCount()} of ${d?.fileName ?? 'the document'}, as an image. ${marked} The same text is in the extracted text view.`;
+  }
+
+  protected percent(fraction: number): number {
+    return fraction * 100;
+  }
+
+  /** A click on a mark in the text or on the page selects the suggestion and moves focus to the list. */
+  protected selectFromView(id: number): void {
+    this.selectedId.set(id);
+    afterNextRender(() => document.getElementById(`suggestion-option-${id}`)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected onListAction(event: { id: number; action: ReviewAction }): void {
+    this.decide(event.id, event.action);
+  }
+
+  protected decide(id: number, decision: Decision): void {
+    const row = this.rowById().get(id);
+    if (!row || this.deciding() || !this.canReview()) {
+      return;
+    }
+    const s = row.suggestion;
+    if (decision !== 'acceptAll' && s.status === decisionStatus[decision]) {
+      this.announcement.set(
+        `Item ${row.number} is already ${statusWords[s.status].toLowerCase()}.`,
+      );
+      return;
+    }
+
+    this.deciding.set(true);
+    this.reviewError.set(null);
+    const call: Observable<SuggestionDecision> =
+      decision === 'acceptAll'
+        ? this.documents.acceptAllOccurrences(id, s.rowVersion)
+        : this.documents.decide(id, decisionStatus[decision], s.rowVersion);
+
+    call.subscribe({
+      next: (result) => {
+        this.deciding.set(false);
+        this.applyDecision(result);
+        this.announcement.set(this.decisionMessage(row, decision, result));
+      },
+      error: (e: unknown) => {
+        this.deciding.set(false);
+        const p = toProblem(e);
+        if (p.status === 409) {
+          this.reviewError.set(
+            `${p.title}. ${p.detail ?? ''} The suggestions have been reloaded with the latest changes.`.replace(
+              /\s+/g,
+              ' ',
+            ),
+          );
+          this.reloadSuggestions();
+        } else {
+          this.reviewError.set(p.detail ?? p.title);
+        }
+      },
+    });
   }
 
   protected reprocess(): void {
@@ -254,6 +403,8 @@ export class DocumentView {
         this.textState.set('idle');
         this.suggestionsState.set('idle');
         this.suggestions.set(null);
+        this.selectedId.set(null);
+        this.geometry.set(null);
         this.doc.set(fresh);
         this.announcement.set(`${fresh.fileName} queued for processing again.`);
       },
@@ -293,6 +444,55 @@ export class DocumentView {
     });
   }
 
+  private applyDecision(result: SuggestionDecision): void {
+    this.suggestions.update(
+      (list) =>
+        list && {
+          ...list,
+          documentStatus: result.documentStatus,
+          progress: result.progress,
+          suggestions: applyUpdates(list.suggestions, result.updated),
+        },
+    );
+    this.doc.update((d) =>
+      d && d.status !== result.documentStatus ? { ...d, status: result.documentStatus } : d,
+    );
+  }
+
+  /** Announces the result and, after an accept or reject, moves on to the next pending suggestion. */
+  private decisionMessage(row: ReviewRow, decision: Decision, result: SuggestionDecision): string {
+    let message: string;
+    if (decision === 'acceptAll') {
+      const total = result.updated.length;
+      message =
+        result.skipped === 0
+          ? `Accepted all ${total} occurrences of item ${row.number}.`
+          : `Accepted ${total - result.skipped} of ${total} occurrences of item ${row.number}; ${result.skipped} rejected ${result.skipped === 1 ? 'occurrence was' : 'occurrences were'} left as ${result.skipped === 1 ? 'it was' : 'they were'}.`;
+    } else if (decision === 'undo') {
+      message = `Item ${row.number} is pending again.`;
+    } else {
+      message = `${statusWords[decisionStatus[decision]]} item ${row.number}.`;
+    }
+
+    if (result.progress.pending === 0) {
+      return `${message} All ${result.progress.total} suggestions are decided.`;
+    }
+    message += ` ${pendingText(result.progress)}.`;
+
+    if (decision !== 'undo') {
+      const rows = this.rows();
+      const next = nextPendingIndex(
+        rows,
+        rows.findIndex((r) => r.id === row.id),
+      );
+      if (next !== null) {
+        this.selectedId.set(rows[next].id);
+        message += ` Now on item ${rows[next].number}.`;
+      }
+    }
+    return message;
+  }
+
   private fail(e: unknown): void {
     this.busy.set(false);
     const p = toProblem(e);
@@ -328,6 +528,23 @@ export class DocumentView {
       next: (list) => {
         this.suggestions.set(list);
         this.suggestionsState.set('ready');
+      },
+      error: () => this.suggestionsState.set('error'),
+    });
+  }
+
+  /** After a conflict: fetches the latest decisions and keeps the selection. */
+  private reloadSuggestions(): void {
+    const d = this.doc();
+    if (!d) {
+      return;
+    }
+    this.documents.suggestions(d.id).subscribe({
+      next: (list) => {
+        this.suggestions.set(list);
+        this.doc.update((doc) =>
+          doc && doc.status !== list.documentStatus ? { ...doc, status: list.documentStatus } : doc,
+        );
       },
       error: () => this.suggestionsState.set('error'),
     });
@@ -376,14 +593,4 @@ export class DocumentView {
     this.poll?.unsubscribe();
     this.poll = null;
   }
-}
-
-/** "2", or "3–4" for a value that continues on the next page. */
-export function pageRange(pages: number[]): string {
-  if (pages.length === 0) {
-    return '–';
-  }
-  const first = Math.min(...pages);
-  const last = Math.max(...pages);
-  return first === last ? `${first}` : `${first}–${last}`;
 }

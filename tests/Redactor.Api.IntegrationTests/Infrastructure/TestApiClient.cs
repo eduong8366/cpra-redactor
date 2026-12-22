@@ -60,6 +60,9 @@ public sealed class TestApiClient : IDisposable
     public Task<HttpResponseMessage> PutAsync(string path, object body) =>
         Http.PutAsync(new Uri(path, UriKind.Relative), JsonContent.Create(body, options: Json));
 
+    public Task<HttpResponseMessage> PatchAsync(string path, object body) =>
+        Http.PatchAsync(new Uri(path, UriKind.Relative), JsonContent.Create(body, options: Json));
+
     public Task<HttpResponseMessage> DeleteAsync(string path) => Http.DeleteAsync(new Uri(path, UriKind.Relative));
 
     /// <summary>Posts one file as multipart/form-data, as a browser form does.</summary>

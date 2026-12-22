@@ -72,13 +72,54 @@ public sealed class DocumentTests
     }
 
     [Fact]
-    public void Only_failed_documents_can_be_requeued()
+    public void A_document_still_waiting_for_processing_cannot_be_requeued()
     {
         var document = NewDocument();
 
         var ex = Should.Throw<DomainValidationException>(document.Requeue);
 
         ex.Errors.ShouldContainKey(nameof(Document.Status));
+    }
+
+    [Fact]
+    public void A_document_whose_review_has_not_started_can_be_processed_again()
+    {
+        var document = NewDocument();
+        document.StartProcessing();
+        document.CompleteExtraction(3, Now);
+
+        document.Requeue();
+
+        document.Status.ShouldBe(DocumentStatus.Uploaded);
+        document.ProcessedAtUtc.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(DocumentStatus.Uploaded, false, false)]
+    [InlineData(DocumentStatus.Processing, false, false)]
+    [InlineData(DocumentStatus.ReadyForReview, true, true)]
+    [InlineData(DocumentStatus.InReview, true, false)]
+    [InlineData(DocumentStatus.Submitted, false, false)]
+    [InlineData(DocumentStatus.Approved, false, false)]
+    [InlineData(DocumentStatus.Returned, true, false)]
+    [InlineData(DocumentStatus.Exported, false, false)]
+    [InlineData(DocumentStatus.Failed, false, true)]
+    public void Review_and_reprocessing_depend_on_the_status(DocumentStatus status, bool canReview, bool canReprocess)
+    {
+        var document = NewDocument();
+        typeof(Document).GetProperty(nameof(Document.Status))!.SetValue(document, status);
+
+        document.CanReview.ShouldBe(canReview);
+        document.CanReprocess.ShouldBe(canReprocess);
+    }
+
+    [Theory]
+    [InlineData(DocumentStatus.ReadyForReview, DocumentStatus.InReview)]
+    [InlineData(DocumentStatus.InReview, DocumentStatus.InReview)]
+    [InlineData(DocumentStatus.Returned, DocumentStatus.Returned)]
+    public void The_first_decision_starts_the_review(DocumentStatus before, DocumentStatus after)
+    {
+        Document.StatusAfterDecision(before).ShouldBe(after);
     }
 
     [Fact]

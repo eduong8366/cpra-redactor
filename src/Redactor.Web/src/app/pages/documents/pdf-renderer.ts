@@ -1,10 +1,28 @@
 import { Injectable } from '@angular/core';
 
+/** A rectangle as fractions (0–1) of the rendered page, from the top left. */
+export interface PageFraction {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Maps PDF user-space rectangles onto a rendered page. */
+export interface PageGeometry {
+  pageNumber: number;
+  /**
+   * Converts a rectangle in PDF points (origin bottom left, before rotation) to fractions of the page as
+   * displayed. Fractions keep the overlay aligned when the canvas is scaled by CSS.
+   */
+  toFraction(x0: number, y0: number, x1: number, y1: number): PageFraction;
+}
+
 /** An open PDF. Call destroy() when done to free the worker's memory. */
 export interface PdfHandle {
   readonly pageCount: number;
   /** Draws a page into the canvas, scaled to the given CSS width. */
-  render(pageNumber: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<void>;
+  render(pageNumber: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<PageGeometry>;
   destroy(): Promise<void>;
 }
 
@@ -41,6 +59,21 @@ export class PdfRenderer {
         canvas.style.height = `${Math.floor(viewport.height / pixelRatio)}px`;
 
         await page.render({ canvas, viewport }).promise;
+
+        // The unscaled viewport applies the page's rotation and crop box offset.
+        return {
+          pageNumber,
+          toFraction(x0, y0, x1, y1) {
+            const [ax, ay] = base.convertToViewportPoint(x0, y0) as [number, number];
+            const [bx, by] = base.convertToViewportPoint(x1, y1) as [number, number];
+            return {
+              left: Math.min(ax, bx) / base.width,
+              top: Math.min(ay, by) / base.height,
+              width: Math.abs(bx - ax) / base.width,
+              height: Math.abs(by - ay) / base.height,
+            };
+          },
+        };
       },
       destroy: () => task.destroy(),
     };

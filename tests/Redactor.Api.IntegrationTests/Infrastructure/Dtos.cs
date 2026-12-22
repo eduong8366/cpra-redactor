@@ -111,6 +111,25 @@ public sealed record SuggestionResponse(
     string Reason,
     double? Confidence,
     string Status,
+    string? DecidedByUserName,
+    DateTime? DecidedAtUtc,
+    long OccurrenceGroupId,
+    int OccurrenceCount,
+    string RowVersion,
     IReadOnlyList<SuggestionRegionResponse> Regions);
 
-public sealed record SuggestionListResponse(int DocumentId, IReadOnlyList<DetectionRunResponse> Runs, IReadOnlyList<SuggestionResponse> Suggestions);
+public sealed record ReviewProgressResponse(int Total, int Pending, int Accepted, int Rejected);
+
+public sealed record SuggestionListResponse(
+    int DocumentId,
+    string DocumentStatus,
+    bool CanReview,
+    ReviewProgressResponse Progress,
+    IReadOnlyList<DetectionRunResponse> Runs,
+    IReadOnlyList<SuggestionResponse> Suggestions);
+
+public sealed record SuggestionDecisionResponse(
+    IReadOnlyList<SuggestionResponse> Updated,
+    int Skipped,
+    string DocumentStatus,
+    ReviewProgressResponse Progress);

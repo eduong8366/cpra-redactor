@@ -3,10 +3,30 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { DocumentSummary, DocumentText, Suggestion, SuggestionList } from '../../core/api-types';
+import {
+  DocumentSummary,
+  DocumentText,
+  ReviewProgress,
+  Suggestion,
+  SuggestionDecision,
+  SuggestionList,
+} from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { DocumentView } from './document-view';
-import { PdfHandle, PdfRenderer } from './pdf-renderer';
+import { PageGeometry, PdfHandle, PdfRenderer } from './pdf-renderer';
+
+/** A 612 x 792 point page, unrotated: y is flipped and every value becomes a fraction. */
+function geometry(pageNumber: number): PageGeometry {
+  return {
+    pageNumber,
+    toFraction: (x0, y0, x1, y1) => ({
+      left: x0 / 612,
+      top: (792 - y1) / 792,
+      width: (x1 - x0) / 612,
+      height: (y1 - y0) / 792,
+    }),
+  };
+}
 
 function summary(overrides: Partial<DocumentSummary> = {}): DocumentSummary {
   return {
@@ -61,12 +81,31 @@ function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
     reason: 'Phone number format.',
     confidence: 0.8,
     status: 'Pending',
+    decidedByUserName: null,
+    decidedAtUtc: null,
+    occurrenceGroupId: overrides.id ?? 1,
+    occurrenceCount: 1,
+    rowVersion: 'AAAAAAAAB9E=',
     regions: [{ pageNumber: 1, x0: 10, y0: 10, x1: 40, y1: 20 }],
     ...overrides,
   };
 }
 
-function suggestionList(suggestions: Suggestion[] = []): SuggestionList {
+function progressOf(suggestions: Suggestion[]): ReviewProgress {
+  const count = (status: Suggestion['status']) =>
+    suggestions.filter((s) => s.status === status).length;
+  return {
+    total: suggestions.length,
+    pending: count('Pending'),
+    accepted: count('Accepted'),
+    rejected: count('Rejected'),
+  };
+}
+
+function suggestionList(
+  suggestions: Suggestion[] = [],
+  overrides: Partial<SuggestionList> = {},
+): SuggestionList {
   const run = {
     id: 1,
     kind: 'Rules' as const,
@@ -75,7 +114,15 @@ function suggestionList(suggestions: Suggestion[] = []): SuggestionList {
     completedAtUtc: '2027-01-20T17:00:05Z',
     suggestionCount: suggestions.length,
   };
-  return { documentId: 11, runs: [run], suggestions };
+  return {
+    documentId: 11,
+    documentStatus: 'ReadyForReview',
+    canReview: true,
+    progress: progressOf(suggestions),
+    runs: [run],
+    suggestions,
+    ...overrides,
+  };
 }
 
 describe('Document view', () => {
@@ -87,7 +134,7 @@ describe('Document view', () => {
 
   beforeEach(() => {
     supervisor.set(false);
-    render.mockReset().mockResolvedValue(undefined);
+    render.mockReset().mockImplementation((page) => Promise.resolve(geometry(page)));
     open.mockReset().mockResolvedValue({ pageCount: 3, render, destroy: () => Promise.resolve() });
     TestBed.configureTestingModule({
       imports: [DocumentView],
@@ -235,52 +282,315 @@ describe('Document view', () => {
     fixture.destroy();
   });
 
-  it('lists the rule suggestions with their text, pages, reason and confidence', async () => {
-    await openReady(
-      suggestionList([
-        suggestion(),
-        suggestion({
-          id: 2,
-          category: 'SSN',
-          categoryName: 'Social Security number',
-          charStart: 20,
-          charEnd: 45,
-          segments: [
-            { start: 20, end: 26 },
-            { start: 41, end: 45 },
-          ],
-          reason: 'SSN format.',
-          confidence: 0.95,
-          regions: [
-            { pageNumber: 1, x0: 0, y0: 0, x1: 1, y1: 1 },
-            { pageNumber: 3, x0: 0, y0: 0, x1: 1, y1: 1 },
-          ],
-        }),
-      ]),
+  // "permit" and "three" hold the same value as far as the server is concerned (one occurrence group).
+  const permit = suggestion({ occurrenceCount: 2 });
+  const approved = suggestion({
+    id: 2,
+    category: 'EMAIL',
+    categoryName: 'Personal email address',
+    charStart: 30,
+    charEnd: 38,
+    segments: [{ start: 30, end: 38 }],
+    reason: 'Email address format.',
+    confidence: 0.9,
+    regions: [{ pageNumber: 1, x0: 100, y0: 700, x1: 160, y1: 712 }],
+  });
+  const three = suggestion({
+    id: 3,
+    occurrenceGroupId: 1,
+    occurrenceCount: 2,
+    charStart: 46,
+    charEnd: 51,
+    segments: [{ start: 46, end: 51 }],
+    regions: [{ pageNumber: 3, x0: 50, y0: 600, x1: 90, y1: 612 }],
+  });
+  const review = () => suggestionList([permit, approved, three]);
+
+  const options = () => Array.from(el().querySelectorAll<HTMLElement>('[role="option"]'));
+  const optionText = (i: number) => options()[i].textContent!.replace(/\s+/g, ' ').trim();
+
+  async function focusOption(i: number): Promise<void> {
+    options()[i].focus();
+    await fixture.whenStable();
+  }
+
+  async function press(key: string): Promise<void> {
+    (document.activeElement as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+  }
+
+  function decision(
+    updated: Suggestion[],
+    progress: ReviewProgress,
+    skipped = 0,
+  ): SuggestionDecision {
+    return { updated, skipped, documentStatus: 'InReview', progress };
+  }
+
+  async function showPages(): Promise<void> {
+    el().querySelector<HTMLInputElement>('input[value="pages"]')!.click();
+    await fixture.whenStable();
+    http.expectOne('/api/v1/documents/11/file').flush(new ArrayBuffer(8));
+    await settle();
+  }
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await fixture.whenStable();
+      await Promise.resolve();
+    }
+    await fixture.whenStable();
+  }
+
+  it('lists the suggestions with progress, and details of the selected one', async () => {
+    await openReady(review());
+
+    const panel = el().querySelector('.review-panel')!;
+    expect(panel.querySelector('h2')!.textContent).toBe('Review suggestions');
+    expect(panel.textContent).toContain('(rules-1)');
+    expect(panel.querySelector('#review-progress-text')!.textContent).toBe(
+      '0 of 3 decided: 0 accepted, 0 rejected.',
+    );
+    const progress = panel.querySelector('progress')!;
+    expect([progress.max, progress.value]).toEqual([3, 0]);
+    expect(options().length).toBe(3);
+    expect(optionText(0)).toContain('permit');
+    expect(optionText(0)).toContain('Page 1');
+    expect(optionText(0)).toContain('Pending');
+    expect(panel.textContent).toContain('Select a suggestion');
+
+    await focusOption(0);
+
+    const detail = el().querySelector('.review-detail')!;
+    expect(detail.querySelector('h3')!.textContent!.trim()).toBe('Item 1: Personal phone number');
+    expect(detail.textContent).toContain('Phone number format.');
+    expect(detail.textContent).toContain('80%');
+    expect(detail.textContent).toContain('Not decided yet.');
+    expect(button('Accept all 2 occurrences')).toBeDefined();
+    expect(button('Undo decision')).toBeUndefined();
+  });
+
+  it('accepts from the keyboard, announces progress and moves on to the next pending item', async () => {
+    await openReady(review());
+    await focusOption(0);
+
+    await press('a');
+    const req = http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/1' });
+    expect(req.request.body).toEqual({ status: 'Accepted', rowVersion: 'AAAAAAAAB9E=' });
+    req.flush(
+      decision([{ ...permit, status: 'Accepted', decidedByUserName: 'staff@demo.test' }], {
+        total: 3,
+        pending: 2,
+        accepted: 1,
+        rejected: 0,
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(status()).toBe('Accepted item 1. 2 of 3 pending. Now on item 2.');
+    expect(document.activeElement).toBe(options()[1]);
+    expect(optionText(0)).toContain('Accepted');
+    expect(el().querySelector('#review-progress-text')!.textContent).toBe(
+      '1 of 3 decided: 1 accepted, 0 rejected.',
+    );
+    expect(el().querySelector('.meta')!.textContent).toContain('In review');
+  });
+
+  it('rejects and undoes with the buttons', async () => {
+    await openReady(review());
+    await focusOption(1);
+
+    button('Reject').click();
+    await fixture.whenStable();
+    http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/2' }).flush(
+      decision([{ ...approved, status: 'Rejected' }], {
+        total: 3,
+        pending: 2,
+        accepted: 0,
+        rejected: 1,
+      }),
+    );
+    await fixture.whenStable();
+    expect(status()).toBe('Rejected item 2. 2 of 3 pending. Now on item 3.');
+
+    await focusOption(1);
+    expect(el().querySelector('.review-detail')!.textContent).toContain('Will be released.');
+    button('Undo decision').click();
+    await fixture.whenStable();
+    const req = http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/2' });
+    expect(req.request.body.status).toBe('Pending');
+    req.flush(decision([approved], { total: 3, pending: 3, accepted: 0, rejected: 0 }));
+    await fixture.whenStable();
+
+    expect(status()).toBe('Item 2 is pending again. 3 of 3 pending.');
+  });
+
+  it('accepts all occurrences and says which rejections were kept', async () => {
+    await openReady(review());
+    await focusOption(0);
+
+    button('Accept all 2 occurrences').click();
+    await fixture.whenStable();
+    const req = http.expectOne({
+      method: 'POST',
+      url: '/api/v1/suggestions/1/accept-all-occurrences',
+    });
+    expect(req.request.body).toEqual({ rowVersion: 'AAAAAAAAB9E=' });
+    req.flush(
+      decision(
+        [
+          { ...permit, status: 'Accepted' },
+          { ...three, status: 'Rejected' },
+        ],
+        { total: 3, pending: 1, accepted: 1, rejected: 1 },
+        1,
+      ),
+    );
+    await fixture.whenStable();
+
+    expect(status()).toBe(
+      'Accepted 1 of 2 occurrences of item 1; 1 rejected occurrence was left as it was. 1 of 3 pending. Now on item 2.',
+    );
+  });
+
+  it('says when every suggestion is decided', async () => {
+    await openReady(suggestionList([permit]));
+    await focusOption(0);
+
+    await press('r');
+    http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/1' }).flush(
+      decision([{ ...permit, status: 'Rejected' }], {
+        total: 1,
+        pending: 0,
+        accepted: 0,
+        rejected: 1,
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(status()).toBe('Rejected item 1. All 1 suggestions are decided.');
+  });
+
+  it('reloads the suggestions after a conflict and says why', async () => {
+    await openReady(review());
+    await focusOption(0);
+
+    await press('r');
+    http.expectOne({ method: 'PATCH', url: '/api/v1/suggestions/1' }).flush(
+      {
+        title: 'This item was changed by someone else',
+        detail: 'Reload to see the latest version, then make your change again.',
+        status: 409,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+
+    expect(el().querySelector('.review-panel [role="alert"]')!.textContent).toContain(
+      'This item was changed by someone else. Reload to see the latest version',
+    );
+    http
+      .expectOne('/api/v1/documents/11/suggestions')
+      .flush(suggestionList([{ ...permit, status: 'Accepted' }, approved, three]));
+    await fixture.whenStable();
+
+    expect(optionText(0)).toContain('Accepted');
+    expect(options()[0].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('is read-only once the document is submitted', async () => {
+    await openDocument(summary({ status: 'Submitted' }));
+    http.expectOne('/api/v1/documents/11/text').flush(text);
+    http
+      .expectOne('/api/v1/documents/11/suggestions')
+      .flush(suggestionList([permit], { canReview: false, documentStatus: 'Submitted' }));
+    await fixture.whenStable();
+    await focusOption(0);
+
+    await press('a');
+
+    http.expectNone({ method: 'PATCH' });
+    expect(el().querySelector('.review-panel')!.textContent).toContain(
+      'This document is submitted, so its decisions can no longer be changed.',
+    );
+    expect(button('Accept')).toBeUndefined();
+  });
+
+  it('marks the suggestions in the text and selects one from its tag', async () => {
+    await openReady(review());
+
+    const marks = Array.from(el().querySelectorAll('.text-mark'));
+    expect(marks.map((m) => m.textContent)).toEqual(['permit', 'approved', 'three']);
+    expect(marks[0].id).toBe('mark-1');
+    expect(marks[0].classList).toContain('text-mark--Pending');
+    expect(el().querySelectorAll('.text-lines p')[1].textContent).toContain(
+      'Your permit1?Suggestion 1, Pending: select it in the list is approved',
     );
 
-    const section = el().querySelector('.suggestions')!;
-    expect(section.querySelector('h2')!.textContent).toBe('Suggested redactions');
-    expect(section.textContent).toContain('(rules-1)');
-    expect(section.querySelector('.result-summary')!.textContent).toBe(
-      '2 items: 1 Personal phone number, 1 Social Security number.',
+    el().querySelectorAll<HTMLButtonElement>('.mark-tag')[1].click();
+    await fixture.whenStable();
+
+    expect(options()[1].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(options()[1]);
+    expect(el().querySelectorAll('.text-mark')[1].classList).toContain('text-mark--selected');
+  });
+
+  it('draws the suggestions over the page image and follows the selection to its page', async () => {
+    await openReady(review());
+    await showPages();
+
+    const boxes = () => Array.from(el().querySelectorAll<HTMLElement>('.overlay-box'));
+    expect(boxes().map((b) => b.dataset['suggestion'])).toEqual(['1', '2']);
+    expect(boxes()[1].style.left).toBe(`${(100 / 612) * 100}%`);
+    expect(boxes()[1].classList).toContain('pattern-dots');
+    expect(boxes()[1].classList).toContain('overlay-box--Pending');
+    expect(el().querySelector('.page-overlay')!.getAttribute('aria-hidden')).toBe('true');
+    expect(el().querySelector('.overlay-label')!.textContent!.trim()).toBe('1 Phone ?');
+    expect(el().querySelector('canvas')!.getAttribute('aria-label')).toContain(
+      '2 suggestions are marked on this page',
     );
-    const rows = Array.from(section.querySelectorAll('tbody tr')).map((r) =>
-      Array.from(r.querySelectorAll('td')).map((c) => c.textContent!.trim()),
+    expect(el().querySelector('.overlay-legend')!.textContent).toContain(
+      'Email: Personal email address (dots)',
     );
-    expect(rows).toEqual([
-      ['1', 'Personal phone number', 'permit', '1', 'Phone number format.', '80%'],
-      ['2', 'Social Security number', 'permit … Page', '1–3', 'SSN format.', '95%'],
-    ]);
+
+    boxes()[1].click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(options()[1]);
+
+    await press('ArrowDown');
+    await settle();
+
+    expect(render).toHaveBeenLastCalledWith(3, expect.any(HTMLCanvasElement), expect.any(Number));
+    expect(boxes().map((b) => b.dataset['suggestion'])).toEqual(['3']);
+    expect(boxes()[0].classList).toContain('overlay-box--selected');
+  });
+
+  it('offers to check a document processed before the rules existed', async () => {
+    await openReady(suggestionList([], { runs: [] }));
+
+    expect(el().querySelector('.review-panel')!.textContent).toContain(
+      'processed before the pattern rules were added',
+    );
+    button('Check it with the rules').click();
+    await fixture.whenStable();
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/documents/11/reprocess' })
+      .flush(summary({ status: 'Uploaded' }));
+    await fixture.whenStable();
+
+    expect(status()).toBe('permit letter.pdf queued for processing again.');
+    fixture.destroy();
   });
 
   it('says when the rules found nothing, and that names are not checked', async () => {
     await openReady();
 
-    const section = el().querySelector('.suggestions')!;
-    expect(section.textContent).toContain('The rules found nothing in this document.');
-    expect(section.textContent).toContain('do not find names');
-    expect(section.querySelector('table')).toBeNull();
+    const panel = el().querySelector('.review-panel')!;
+    expect(panel.textContent).toContain('The rules found nothing in this document.');
+    expect(panel.textContent).toContain('do not find names');
+    expect(panel.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it('reports a failure to load the suggestions', async () => {
@@ -291,7 +601,7 @@ describe('Document view', () => {
       .flush({ title: 'Error', status: 500 }, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
 
-    expect(el().querySelector('.suggestions [role="alert"]')!.textContent).toContain(
+    expect(el().querySelector('.review-panel [role="alert"]')!.textContent).toContain(
       'The suggestions could not be loaded.',
     );
   });
