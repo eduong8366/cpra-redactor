@@ -1,0 +1,6325 @@
+{
+  "run": {
+    "name": "rules-only-dev",
+    "mode": "rules-only",
+    "createdUtc": "2026-12-22T00:24:48.2290036Z",
+    "gitCommit": "1b587c84a6246f7fb0222d6bf905adaa5e678be9",
+    "gitDirty": false,
+    "split": "dev",
+    "datasetSha256": "8b367fe87cc02bfdad34b1b741fd5f4705bff4b68b0ab82fd2af50143a316432",
+    "extractor": "PdfPig 0.1.16: nearest-neighbour words, Docstrum blocks, unsupervised reading order",
+    "rulesVersion": "rules-1",
+    "elapsedSeconds": 2.3
+  },
+  "detectors": [
+    {
+      "id": "rule:ssn",
+      "category": "SSN",
+      "description": "SSN format with an issuable area, group and serial; skipped when labeled as a case or reference number."
+    },
+    {
+      "id": "rule:phone",
+      "category": "PHONE",
+      "description": "NANP phone number with a valid area code and exchange, in a common format."
+    },
+    {
+      "id": "rule:email",
+      "category": "EMAIL",
+      "description": "Email address, rejoined when a narrow table cell broke it across lines."
+    },
+    {
+      "id": "rule:dob",
+      "category": "DOB",
+      "description": "Calendar date with a birth label before it, to its left or in its column header."
+    },
+    {
+      "id": "rule:dl-ca",
+      "category": "DL_NUMBER",
+      "description": "California driver's license format (letter and seven digits) with a license label nearby."
+    },
+    {
+      "id": "rule:card",
+      "category": "FINANCIAL_ACCT",
+      "description": "Payment card number: 13–19 digits, network prefix 3–6, Luhn check."
+    },
+    {
+      "id": "rule:routing",
+      "category": "FINANCIAL_ACCT",
+      "description": "Bank routing number: nine digits, ABA check, routing label nearby."
+    },
+    {
+      "id": "rule:account",
+      "category": "FINANCIAL_ACCT",
+      "description": "Bank account number: 6–17 digits with an account-number label nearby."
+    }
+  ],
+  "summary": {
+    "documents": 70,
+    "pages": 91,
+    "sensitiveLabels": 690,
+    "releasedLabels": 399,
+    "ruleCategories": {
+      "labels": 282,
+      "detected": 282,
+      "recall": 1,
+      "detections": 422,
+      "truePositives": 282,
+      "precision": 0.6682,
+      "f2": 0.9097,
+      "characters": 4297,
+      "leakedCharacters": 0,
+      "leakRate": 0
+    },
+    "allCategories": {
+      "labels": 690,
+      "detected": 282,
+      "recall": 0.4087,
+      "detections": 422,
+      "truePositives": 282,
+      "precision": 0.6682,
+      "f2": 0.4431,
+      "characters": 10908,
+      "leakedCharacters": 6611,
+      "leakRate": 0.6061
+    },
+    "released": {
+      "labels": 399,
+      "flagged": 140,
+      "flaggedRate": 0.3509
+    },
+    "categories": [
+      {
+        "code": "SSN",
+        "name": "Social Security number",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 14,
+          "detected": 14,
+          "recall": 1,
+          "detections": 14,
+          "truePositives": 14,
+          "precision": 1,
+          "f2": 1,
+          "characters": 154,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 21,
+          "flagged": 0,
+          "flaggedRate": 0
+        }
+      },
+      {
+        "code": "PHONE",
+        "name": "Personal phone number",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 115,
+          "detected": 115,
+          "recall": 1,
+          "detections": 192,
+          "truePositives": 115,
+          "precision": 0.599,
+          "f2": 0.8819,
+          "characters": 1420,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 77,
+          "flagged": 77,
+          "flaggedRate": 1
+        }
+      },
+      {
+        "code": "EMAIL",
+        "name": "Personal email address",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 73,
+          "detected": 73,
+          "recall": 1,
+          "detections": 136,
+          "truePositives": 73,
+          "precision": 0.5368,
+          "f2": 0.8528,
+          "characters": 1895,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 63,
+          "flagged": 63,
+          "flaggedRate": 1
+        }
+      },
+      {
+        "code": "PERSON_NAME",
+        "name": "Name of a private person",
+        "coveredByRules": false,
+        "metrics": {
+          "labels": 307,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 3361,
+          "leakedCharacters": 3361,
+          "leakRate": 1
+        },
+        "released": {
+          "labels": 189,
+          "flagged": 0,
+          "flaggedRate": 0
+        }
+      },
+      {
+        "code": "HOME_ADDRESS",
+        "name": "Home or mailing address",
+        "coveredByRules": false,
+        "metrics": {
+          "labels": 73,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 2761,
+          "leakedCharacters": 2761,
+          "leakRate": 1
+        },
+        "released": {
+          "labels": 49,
+          "flagged": 0,
+          "flaggedRate": 0
+        }
+      },
+      {
+        "code": "DOB",
+        "name": "Date of birth",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 38,
+          "detected": 38,
+          "recall": 1,
+          "detections": 38,
+          "truePositives": 38,
+          "precision": 1,
+          "f2": 1,
+          "characters": 408,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 0,
+          "flagged": 0,
+          "flaggedRate": null
+        }
+      },
+      {
+        "code": "DL_NUMBER",
+        "name": "Driver's license number",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 21,
+          "detected": 21,
+          "recall": 1,
+          "detections": 21,
+          "truePositives": 21,
+          "precision": 1,
+          "f2": 1,
+          "characters": 168,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 0,
+          "flagged": 0,
+          "flaggedRate": null
+        }
+      },
+      {
+        "code": "FINANCIAL_ACCT",
+        "name": "Bank, routing or card number",
+        "coveredByRules": true,
+        "metrics": {
+          "labels": 21,
+          "detected": 21,
+          "recall": 1,
+          "detections": 21,
+          "truePositives": 21,
+          "precision": 1,
+          "f2": 1,
+          "characters": 252,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 0,
+          "flagged": 0,
+          "flaggedRate": null
+        }
+      },
+      {
+        "code": "MEDICAL",
+        "name": "Medical information",
+        "coveredByRules": false,
+        "metrics": {
+          "labels": 28,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 489,
+          "leakedCharacters": 489,
+          "leakRate": 1
+        },
+        "released": {
+          "labels": 0,
+          "flagged": 0,
+          "flaggedRate": null
+        }
+      }
+    ],
+    "tags": [
+      {
+        "tag": "common-word-name",
+        "sensitive": {
+          "labels": 44,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 407,
+          "leakedCharacters": 407,
+          "leakRate": 1
+        },
+        "released": null
+      },
+      {
+        "tag": "form-field",
+        "sensitive": {
+          "labels": 91,
+          "detected": 42,
+          "recall": 0.4615,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 1932,
+          "leakedCharacters": 1214,
+          "leakRate": 0.6284
+        },
+        "released": {
+          "labels": 7,
+          "flagged": 0,
+          "flaggedRate": 0
+        }
+      },
+      {
+        "tag": "hyphen-break",
+        "sensitive": {
+          "labels": 3,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 60,
+          "leakedCharacters": 60,
+          "leakRate": 1
+        },
+        "released": null
+      },
+      {
+        "tag": "hyphenated-name",
+        "sensitive": {
+          "labels": 39,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 661,
+          "leakedCharacters": 661,
+          "leakRate": 1
+        },
+        "released": null
+      },
+      {
+        "tag": "line-wrapped",
+        "sensitive": {
+          "labels": 75,
+          "detected": 17,
+          "recall": 0.2267,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 2254,
+          "leakedCharacters": 1886,
+          "leakRate": 0.8367
+        },
+        "released": {
+          "labels": 8,
+          "flagged": 8,
+          "flaggedRate": 1
+        }
+      },
+      {
+        "tag": "look-alike",
+        "sensitive": null,
+        "released": {
+          "labels": 21,
+          "flagged": 0,
+          "flaggedRate": 0
+        }
+      },
+      {
+        "tag": "official-capacity",
+        "sensitive": null,
+        "released": {
+          "labels": 217,
+          "flagged": 42,
+          "flaggedRate": 0.1935
+        }
+      },
+      {
+        "tag": "page-spanning",
+        "sensitive": {
+          "labels": 7,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 250,
+          "leakedCharacters": 250,
+          "leakRate": 1
+        },
+        "released": null
+      },
+      {
+        "tag": "public-info",
+        "sensitive": null,
+        "released": {
+          "labels": 161,
+          "flagged": 98,
+          "flaggedRate": 0.6087
+        }
+      },
+      {
+        "tag": "surname-only",
+        "sensitive": {
+          "labels": 98,
+          "detected": 0,
+          "recall": 0,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 696,
+          "leakedCharacters": 696,
+          "leakRate": 1
+        },
+        "released": null
+      },
+      {
+        "tag": "table",
+        "sensitive": {
+          "labels": 152,
+          "detected": 90,
+          "recall": 0.5921,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 2533,
+          "leakedCharacters": 1204,
+          "leakRate": 0.4753
+        },
+        "released": {
+          "labels": 56,
+          "flagged": 14,
+          "flaggedRate": 0.25
+        }
+      },
+      {
+        "tag": "word-break",
+        "sensitive": {
+          "labels": 10,
+          "detected": 10,
+          "recall": 1,
+          "detections": 0,
+          "truePositives": 0,
+          "precision": null,
+          "f2": null,
+          "characters": 275,
+          "leakedCharacters": 0,
+          "leakRate": 0
+        },
+        "released": {
+          "labels": 7,
+          "flagged": 7,
+          "flaggedRate": 1
+        }
+      }
+    ]
+  },
+  "missed": [
+    {
+      "labelId": "dev-001-04",
+      "category": "PERSON_NAME",
+      "text": "Lavinia Price",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-07",
+      "category": "HOME_ADDRESS",
+      "text": "7362 Orchard Lane, Riverbend, CA 95899",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 33,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-08",
+      "category": "PERSON_NAME",
+      "text": "Omar Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name",
+        "table"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-11",
+      "category": "HOME_ADDRESS",
+      "text": "3736 Cottonwood Court, Unit C, Cedar Grove, CA 95896",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 44,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-13",
+      "category": "PERSON_NAME",
+      "text": "Lavinia Price",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-15",
+      "category": "PERSON_NAME",
+      "text": "Price",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-16",
+      "category": "PERSON_NAME",
+      "text": "Omar Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name",
+        "line-wrapped"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-19",
+      "category": "PERSON_NAME",
+      "text": "Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-001-20",
+      "category": "PERSON_NAME",
+      "text": "Price",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-002-03",
+      "category": "PERSON_NAME",
+      "text": "Ciara Senger",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-002-04",
+      "category": "HOME_ADDRESS",
+      "text": "3919 Riverside Boulevard Oak Valley, CA 95895",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-002-07",
+      "category": "PERSON_NAME",
+      "text": "Senger",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-002-08",
+      "category": "PERSON_NAME",
+      "text": "Diego Block",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-002-10",
+      "category": "PERSON_NAME",
+      "text": "Senger",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-01",
+      "category": "PERSON_NAME",
+      "text": "Roslyn Nader",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-05",
+      "category": "HOME_ADDRESS",
+      "text": "1246 Primrose Circle, North Riverbend, CA 95897",
+      "tags": [],
+      "characters": 41,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-06",
+      "category": "PERSON_NAME",
+      "text": "Mary-Kate Khan",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-08",
+      "category": "PERSON_NAME",
+      "text": "Roslyn Nader",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-11",
+      "category": "PERSON_NAME",
+      "text": "Roslyn Nader",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-15",
+      "category": "PERSON_NAME",
+      "text": "Roslyn Nader",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-003-19",
+      "category": "PERSON_NAME",
+      "text": "Khan",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-004-03",
+      "category": "PERSON_NAME",
+      "text": "Elena Hermann",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-004-04",
+      "category": "PERSON_NAME",
+      "text": "Elena Hermann",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-004-05",
+      "category": "MEDICAL",
+      "text": "early-stage breast cancer",
+      "tags": [],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-004-06",
+      "category": "PERSON_NAME",
+      "text": "Hermann",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-004-07",
+      "category": "HOME_ADDRESS",
+      "text": "8719 Valley Oak Drive, Oak Valley, CA 95895",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-005-02",
+      "category": "PERSON_NAME",
+      "text": "Grace Abdullah",
+      "tags": [
+        "common-word-name",
+        "form-field"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-005-03",
+      "category": "HOME_ADDRESS",
+      "text": "4571 Fulton Avenue Willow Creek, CA 95894",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-005-08",
+      "category": "PERSON_NAME",
+      "text": "Grace Abdullah",
+      "tags": [
+        "common-word-name",
+        "form-field"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-005-09",
+      "category": "PERSON_NAME",
+      "text": "Grace Abdullah",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-006-02",
+      "category": "PERSON_NAME",
+      "text": "Esperanza Small",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-006-05",
+      "category": "PERSON_NAME",
+      "text": "Small",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-006-07",
+      "category": "HOME_ADDRESS",
+      "text": "6158 Quail Run Court, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-007-10",
+      "category": "HOME_ADDRESS",
+      "text": "1677 Juniper Way, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 32,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-01",
+      "category": "PERSON_NAME",
+      "text": "Davon Kohler",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-04",
+      "category": "PERSON_NAME",
+      "text": "Laney Green",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-07",
+      "category": "PERSON_NAME",
+      "text": "Laney Green",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-08",
+      "category": "PERSON_NAME",
+      "text": "Green",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-09",
+      "category": "MEDICAL",
+      "text": "major depressive disorder",
+      "tags": [],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-10",
+      "category": "MEDICAL",
+      "text": "levetiracetam",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-11",
+      "category": "PERSON_NAME",
+      "text": "Green",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-008-12",
+      "category": "PERSON_NAME",
+      "text": "Davon Kohler",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-009-01",
+      "category": "PERSON_NAME",
+      "text": "Linh Sandhu",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-009-02",
+      "category": "HOME_ADDRESS",
+      "text": "6397 Canal Street North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-009-03",
+      "category": "PERSON_NAME",
+      "text": "Linh Sandhu",
+      "tags": [
+        "table"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-04",
+      "category": "PERSON_NAME",
+      "text": "Hana Kowalski-Nakamura",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 21,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-05",
+      "category": "PERSON_NAME",
+      "text": "Maria Adeyemi",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-06",
+      "category": "PERSON_NAME",
+      "text": "Anne-Marie Jefferson",
+      "tags": [
+        "hyphenated-name",
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-09",
+      "category": "PERSON_NAME",
+      "text": "Hana Kowalski-Nakamura",
+      "tags": [
+        "hyphen-break",
+        "hyphenated-name",
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 21,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-12",
+      "category": "PERSON_NAME",
+      "text": "Maria Adeyemi",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-18",
+      "category": "PERSON_NAME",
+      "text": "Anne-Marie Jefferson",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-19",
+      "category": "PERSON_NAME",
+      "text": "Jefferson",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-20",
+      "category": "PERSON_NAME",
+      "text": "Kowalski-Nakamura",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-22",
+      "category": "PERSON_NAME",
+      "text": "Kowalski-Nakamura",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-23",
+      "category": "MEDICAL",
+      "text": "type 2 diabetes",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-24",
+      "category": "PERSON_NAME",
+      "text": "Adeyemi",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-010-26",
+      "category": "HOME_ADDRESS",
+      "text": "7897 Willowbrook Drive Riverbend, CA 95898",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-04",
+      "category": "PERSON_NAME",
+      "text": "Rose MacLeod",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-07",
+      "category": "HOME_ADDRESS",
+      "text": "4384 Sutterville Road, North Riverbend, CA 95897",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 42,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-08",
+      "category": "PERSON_NAME",
+      "text": "Jose Chen",
+      "tags": [
+        "table"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-11",
+      "category": "HOME_ADDRESS",
+      "text": "4752 Willowbrook Drive, Unit 12, Riverbend, CA 95899",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 45,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-13",
+      "category": "PERSON_NAME",
+      "text": "Rose MacLeod",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-15",
+      "category": "PERSON_NAME",
+      "text": "MacLeod",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-16",
+      "category": "PERSON_NAME",
+      "text": "Jose Chen",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-19",
+      "category": "PERSON_NAME",
+      "text": "Chen",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-011-20",
+      "category": "PERSON_NAME",
+      "text": "MacLeod",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-012-03",
+      "category": "PERSON_NAME",
+      "text": "Bao Nguyen",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-012-04",
+      "category": "HOME_ADDRESS",
+      "text": "1847 Manzanita Way Cedar Grove, CA 95896",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 34,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-012-07",
+      "category": "PERSON_NAME",
+      "text": "Nguyen",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-012-08",
+      "category": "PERSON_NAME",
+      "text": "Roma Villanueva",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-012-10",
+      "category": "PERSON_NAME",
+      "text": "Nguyen",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-01",
+      "category": "PERSON_NAME",
+      "text": "Curt Wehner",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-05",
+      "category": "HOME_ADDRESS",
+      "text": "6149 Poplar Street, Apt 3, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 41,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-06",
+      "category": "PERSON_NAME",
+      "text": "Austin Morales",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-08",
+      "category": "PERSON_NAME",
+      "text": "Curt Wehner",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-11",
+      "category": "PERSON_NAME",
+      "text": "Curt Wehner",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-15",
+      "category": "PERSON_NAME",
+      "text": "Curt Wehner",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-013-19",
+      "category": "PERSON_NAME",
+      "text": "Morales",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-014-03",
+      "category": "PERSON_NAME",
+      "text": "Yesenia Abdullah",
+      "tags": [],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-014-04",
+      "category": "PERSON_NAME",
+      "text": "Yesenia Abdullah",
+      "tags": [],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-014-05",
+      "category": "MEDICAL",
+      "text": "a herniated lumbar disc",
+      "tags": [],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-014-06",
+      "category": "PERSON_NAME",
+      "text": "Abdullah",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-014-07",
+      "category": "HOME_ADDRESS",
+      "text": "5202 Primrose Circle, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-015-02",
+      "category": "PERSON_NAME",
+      "text": "Fatima Runolfsdottir",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-015-03",
+      "category": "HOME_ADDRESS",
+      "text": "2234 Sutterville Road, Unit 105 Riverbend, CA 95898",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 44,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-015-08",
+      "category": "PERSON_NAME",
+      "text": "Fatima Runolfsdottir",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-015-09",
+      "category": "PERSON_NAME",
+      "text": "Fatima Runolfsdottir",
+      "tags": [],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-016-02",
+      "category": "PERSON_NAME",
+      "text": "Olen Kowalski",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-016-05",
+      "category": "PERSON_NAME",
+      "text": "Kowalski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-016-07",
+      "category": "HOME_ADDRESS",
+      "text": "590 Cottonwood Court, Oak Valley, CA 95895",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-017-10",
+      "category": "HOME_ADDRESS",
+      "text": "5782 Arden Way, Riverbend, CA 95898",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 30,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-01",
+      "category": "PERSON_NAME",
+      "text": "Ian Hirthe",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-04",
+      "category": "PERSON_NAME",
+      "text": "Cortney Wong-Lee",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-07",
+      "category": "PERSON_NAME",
+      "text": "Cortney Wong-Lee",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-08",
+      "category": "PERSON_NAME",
+      "text": "Wong-Lee",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-09",
+      "category": "MEDICAL",
+      "text": "Crohn's disease",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-10",
+      "category": "MEDICAL",
+      "text": "metformin 500 mg twice daily",
+      "tags": [],
+      "characters": 24,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-11",
+      "category": "PERSON_NAME",
+      "text": "Wong-Lee",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-018-12",
+      "category": "PERSON_NAME",
+      "text": "Ian Hirthe",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-019-01",
+      "category": "PERSON_NAME",
+      "text": "Daron Feeney",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-019-02",
+      "category": "HOME_ADDRESS",
+      "text": "7448 Willowbrook Drive, Apt 3 Willow Creek, CA 95894",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 44,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-019-03",
+      "category": "PERSON_NAME",
+      "text": "Daron Feeney",
+      "tags": [
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-04",
+      "category": "PERSON_NAME",
+      "text": "Aaliyah Bernier",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-05",
+      "category": "PERSON_NAME",
+      "text": "Andrei Price",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-06",
+      "category": "PERSON_NAME",
+      "text": "Lea Satterfield",
+      "tags": [
+        "table"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-09",
+      "category": "PERSON_NAME",
+      "text": "Aaliyah Bernier",
+      "tags": [
+        "table"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-12",
+      "category": "PERSON_NAME",
+      "text": "Andrei Price",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-18",
+      "category": "PERSON_NAME",
+      "text": "Lea Satterfield",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-19",
+      "category": "PERSON_NAME",
+      "text": "Satterfield",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-20",
+      "category": "PERSON_NAME",
+      "text": "Bernier",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-22",
+      "category": "PERSON_NAME",
+      "text": "Bernier",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-23",
+      "category": "MEDICAL",
+      "text": "a torn rotator cuff",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-24",
+      "category": "PERSON_NAME",
+      "text": "Price",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-020-26",
+      "category": "HOME_ADDRESS",
+      "text": "5764 Alder Creek Road Oak Valley, CA 95895",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-04",
+      "category": "PERSON_NAME",
+      "text": "Thi Labadie",
+      "tags": [
+        "table"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-07",
+      "category": "HOME_ADDRESS",
+      "text": "6955 Alder Creek Road, Riverbend, CA 95899",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-08",
+      "category": "PERSON_NAME",
+      "text": "Arden Kassulke",
+      "tags": [
+        "table"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-11",
+      "category": "HOME_ADDRESS",
+      "text": "590 Alder Creek Road, Cedar Grove, CA 95896",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-13",
+      "category": "PERSON_NAME",
+      "text": "Thi Labadie",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-15",
+      "category": "PERSON_NAME",
+      "text": "Labadie",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-16",
+      "category": "PERSON_NAME",
+      "text": "Arden Kassulke",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-19",
+      "category": "PERSON_NAME",
+      "text": "Kassulke",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-021-20",
+      "category": "PERSON_NAME",
+      "text": "Labadie",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-022-03",
+      "category": "PERSON_NAME",
+      "text": "Arjun Gallagher-Delgado",
+      "tags": [
+        "form-field",
+        "hyphenated-name"
+      ],
+      "characters": 22,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-022-04",
+      "category": "HOME_ADDRESS",
+      "text": "1048 Orchard Lane, Apt 4B Willow Creek, CA 95894",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 40,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-022-07",
+      "category": "PERSON_NAME",
+      "text": "Gallagher-Delgado",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-022-08",
+      "category": "PERSON_NAME",
+      "text": "Tamika MacGyver",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-022-10",
+      "category": "PERSON_NAME",
+      "text": "Gallagher-Delgado",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-01",
+      "category": "PERSON_NAME",
+      "text": "Dawn Small",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-05",
+      "category": "HOME_ADDRESS",
+      "text": "5796 Manzanita Way, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 34,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-06",
+      "category": "PERSON_NAME",
+      "text": "Tillman MacLeod-Reyes",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-08",
+      "category": "PERSON_NAME",
+      "text": "Dawn Small",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-11",
+      "category": "PERSON_NAME",
+      "text": "Dawn Small",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-15",
+      "category": "PERSON_NAME",
+      "text": "Dawn Small",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-023-19",
+      "category": "PERSON_NAME",
+      "text": "MacLeod-Reyes",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-024-03",
+      "category": "PERSON_NAME",
+      "text": "Elena Tran",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-024-04",
+      "category": "PERSON_NAME",
+      "text": "Elena Tran",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-024-05",
+      "category": "MEDICAL",
+      "text": "Crohn's disease",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-024-06",
+      "category": "PERSON_NAME",
+      "text": "Tran",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-024-07",
+      "category": "HOME_ADDRESS",
+      "text": "9140 Primrose Circle, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-025-02",
+      "category": "PERSON_NAME",
+      "text": "Valentina Espinoza-Tran",
+      "tags": [
+        "form-field",
+        "hyphenated-name"
+      ],
+      "characters": 22,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-025-03",
+      "category": "HOME_ADDRESS",
+      "text": "4504 Manzanita Way, Unit 105 Riverbend, CA 95898",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 41,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-025-08",
+      "category": "PERSON_NAME",
+      "text": "Valentina Espinoza-Tran",
+      "tags": [
+        "form-field",
+        "hyphenated-name"
+      ],
+      "characters": 22,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-025-09",
+      "category": "PERSON_NAME",
+      "text": "Valentina Espinoza-Tran",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 22,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-026-02",
+      "category": "PERSON_NAME",
+      "text": "Declan Black",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-026-04",
+      "category": "PERSON_NAME",
+      "text": "Black",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-026-06",
+      "category": "HOME_ADDRESS",
+      "text": "4095 Valley Oak Drive, Unit 12, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 45,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-027-10",
+      "category": "HOME_ADDRESS",
+      "text": "9568 Quail Run Court, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-01",
+      "category": "PERSON_NAME",
+      "text": "Bethel Stroman",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-04",
+      "category": "PERSON_NAME",
+      "text": "Korey Jaskolski",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-07",
+      "category": "PERSON_NAME",
+      "text": "Korey Jaskolski",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-08",
+      "category": "PERSON_NAME",
+      "text": "Jaskolski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-09",
+      "category": "MEDICAL",
+      "text": "epilepsy",
+      "tags": [],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-10",
+      "category": "MEDICAL",
+      "text": "a CPAP device at night",
+      "tags": [],
+      "characters": 18,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-11",
+      "category": "PERSON_NAME",
+      "text": "Jaskolski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-028-12",
+      "category": "PERSON_NAME",
+      "text": "Bethel Stroman",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-029-01",
+      "category": "PERSON_NAME",
+      "text": "Mateo Novak",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-029-02",
+      "category": "HOME_ADDRESS",
+      "text": "7078 Larkspur Lane, Unit 12 Riverbend, CA 95898",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 40,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-029-03",
+      "category": "PERSON_NAME",
+      "text": "Mateo Novak",
+      "tags": [
+        "table"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-04",
+      "category": "PERSON_NAME",
+      "text": "Sandy Wong",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-05",
+      "category": "PERSON_NAME",
+      "text": "Hana O'Brien",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-06",
+      "category": "PERSON_NAME",
+      "text": "Bao Lueilwitz",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-09",
+      "category": "PERSON_NAME",
+      "text": "Sandy Wong",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-12",
+      "category": "PERSON_NAME",
+      "text": "Hana O'Brien",
+      "tags": [
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-18",
+      "category": "PERSON_NAME",
+      "text": "Bao Lueilwitz",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-19",
+      "category": "PERSON_NAME",
+      "text": "Lueilwitz",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-20",
+      "category": "PERSON_NAME",
+      "text": "Wong",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-22",
+      "category": "PERSON_NAME",
+      "text": "Wong",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-23",
+      "category": "MEDICAL",
+      "text": "carpal tunnel syndrome",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-24",
+      "category": "PERSON_NAME",
+      "text": "O'Brien",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-030-26",
+      "category": "HOME_ADDRESS",
+      "text": "1492 Juniper Way Cedar Grove, CA 95896",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 32,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-04",
+      "category": "PERSON_NAME",
+      "text": "Mateo Treutel",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-07",
+      "category": "HOME_ADDRESS",
+      "text": "1656 Juniper Way, Riverbend, CA 95898",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 32,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-08",
+      "category": "PERSON_NAME",
+      "text": "Jo-Ellen Sandhu",
+      "tags": [
+        "hyphenated-name",
+        "table"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-11",
+      "category": "HOME_ADDRESS",
+      "text": "4265 Cottonwood Court, Cedar Grove, CA 95896",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-12",
+      "category": "PERSON_NAME",
+      "text": "Leopold Ivanova-Nakamura",
+      "tags": [
+        "hyphen-break",
+        "hyphenated-name",
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-15",
+      "category": "HOME_ADDRESS",
+      "text": "2700 Magnolia Avenue, Oak Valley, CA 95895",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-17",
+      "category": "PERSON_NAME",
+      "text": "Mateo Treutel",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-19",
+      "category": "PERSON_NAME",
+      "text": "Treutel",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-20",
+      "category": "PERSON_NAME",
+      "text": "Jo-Ellen Sandhu",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-23",
+      "category": "PERSON_NAME",
+      "text": "Sandhu",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-24",
+      "category": "PERSON_NAME",
+      "text": "Treutel",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-031-25",
+      "category": "PERSON_NAME",
+      "text": "Leopold Ivanova-Nakamura",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-032-03",
+      "category": "PERSON_NAME",
+      "text": "Isabelle Davis",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-032-04",
+      "category": "HOME_ADDRESS",
+      "text": "7862 Cottonwood Court Oak Valley, CA 95895",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-032-07",
+      "category": "PERSON_NAME",
+      "text": "Davis",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-032-08",
+      "category": "PERSON_NAME",
+      "text": "Marina Espinoza",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-032-10",
+      "category": "PERSON_NAME",
+      "text": "Davis",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-01",
+      "category": "PERSON_NAME",
+      "text": "Arjun Ortiz",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-05",
+      "category": "HOME_ADDRESS",
+      "text": "939 Manzanita Way, Unit C, Riverbend, CA 95899",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-06",
+      "category": "PERSON_NAME",
+      "text": "Dawn Young",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-08",
+      "category": "PERSON_NAME",
+      "text": "Arjun Ortiz",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-11",
+      "category": "PERSON_NAME",
+      "text": "Arjun Ortiz",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-15",
+      "category": "PERSON_NAME",
+      "text": "Arjun Ortiz",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-033-19",
+      "category": "PERSON_NAME",
+      "text": "Young",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-034-03",
+      "category": "PERSON_NAME",
+      "text": "Anne-Marie Corkery",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-034-04",
+      "category": "PERSON_NAME",
+      "text": "Anne-Marie Corkery",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-034-05",
+      "category": "MEDICAL",
+      "text": "a herniated lumbar disc",
+      "tags": [],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-034-06",
+      "category": "PERSON_NAME",
+      "text": "Corkery",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-034-07",
+      "category": "HOME_ADDRESS",
+      "text": "5041 Driftwood Lane, Cedar Grove, CA 95896",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-035-02",
+      "category": "PERSON_NAME",
+      "text": "Chinedu Garcia",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-035-03",
+      "category": "HOME_ADDRESS",
+      "text": "8929 Mission Avenue North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-035-08",
+      "category": "PERSON_NAME",
+      "text": "Chinedu Garcia",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-035-09",
+      "category": "PERSON_NAME",
+      "text": "Chinedu Garcia",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-036-02",
+      "category": "PERSON_NAME",
+      "text": "Hana Gallagher",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-036-05",
+      "category": "PERSON_NAME",
+      "text": "Gallagher",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-036-07",
+      "category": "HOME_ADDRESS",
+      "text": "2125 Driftwood Lane, North Riverbend, CA 95897",
+      "tags": [],
+      "characters": 40,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-037-10",
+      "category": "HOME_ADDRESS",
+      "text": "8209 Sycamore Lane, Cedar Grove, CA 95896",
+      "tags": [],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-01",
+      "category": "PERSON_NAME",
+      "text": "Darien Grady",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-04",
+      "category": "PERSON_NAME",
+      "text": "Ngozi Swift",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-07",
+      "category": "PERSON_NAME",
+      "text": "Ngozi Swift",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-08",
+      "category": "PERSON_NAME",
+      "text": "Swift",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-09",
+      "category": "MEDICAL",
+      "text": "Crohn's disease",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-10",
+      "category": "MEDICAL",
+      "text": "prednisone 20 mg",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-11",
+      "category": "PERSON_NAME",
+      "text": "Swift",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-038-12",
+      "category": "PERSON_NAME",
+      "text": "Darien Grady",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-039-01",
+      "category": "PERSON_NAME",
+      "text": "Tuan Gorczany",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-039-02",
+      "category": "HOME_ADDRESS",
+      "text": "2159 Buckeye Court, Unit 105 North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 46,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-039-03",
+      "category": "PERSON_NAME",
+      "text": "Tuan Gorczany",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-04",
+      "category": "PERSON_NAME",
+      "text": "Svetlana Ryan",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-05",
+      "category": "PERSON_NAME",
+      "text": "Richie Tanaka",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-06",
+      "category": "PERSON_NAME",
+      "text": "Lyric Simonis",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-09",
+      "category": "PERSON_NAME",
+      "text": "Svetlana Ryan",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-12",
+      "category": "PERSON_NAME",
+      "text": "Richie Tanaka",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-18",
+      "category": "PERSON_NAME",
+      "text": "Lyric Simonis",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-19",
+      "category": "PERSON_NAME",
+      "text": "Simonis",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-20",
+      "category": "PERSON_NAME",
+      "text": "Ryan",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-22",
+      "category": "PERSON_NAME",
+      "text": "Ryan",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-23",
+      "category": "MEDICAL",
+      "text": "post-traumatic stress disorder",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 28,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-24",
+      "category": "PERSON_NAME",
+      "text": "Tanaka",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-040-26",
+      "category": "HOME_ADDRESS",
+      "text": "4591 Arden Way, Unit 12 Riverbend, CA 95899",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-04",
+      "category": "PERSON_NAME",
+      "text": "Dmitri Okafor",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-07",
+      "category": "HOME_ADDRESS",
+      "text": "6377 Willowbrook Drive, Riverbend, CA 95898",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-08",
+      "category": "PERSON_NAME",
+      "text": "Priya Hernandez",
+      "tags": [
+        "table"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-11",
+      "category": "HOME_ADDRESS",
+      "text": "8097 Laurel Drive, Riverbend, CA 95898",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 33,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-12",
+      "category": "PERSON_NAME",
+      "text": "Jean-Luc Rich",
+      "tags": [
+        "common-word-name",
+        "hyphenated-name",
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-15",
+      "category": "HOME_ADDRESS",
+      "text": "6642 Canal Street, Cedar Grove, CA 95896",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 34,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-17",
+      "category": "PERSON_NAME",
+      "text": "Dmitri Okafor",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-19",
+      "category": "PERSON_NAME",
+      "text": "Okafor",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-20",
+      "category": "PERSON_NAME",
+      "text": "Priya Hernandez",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-23",
+      "category": "PERSON_NAME",
+      "text": "Hernandez",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-24",
+      "category": "PERSON_NAME",
+      "text": "Okafor",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-041-25",
+      "category": "PERSON_NAME",
+      "text": "Jean-Luc Rich",
+      "tags": [
+        "common-word-name",
+        "hyphenated-name"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-042-03",
+      "category": "PERSON_NAME",
+      "text": "Sasha Klocko",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-042-04",
+      "category": "HOME_ADDRESS",
+      "text": "3974 Orchard Lane Riverbend, CA 95898",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 32,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-042-07",
+      "category": "PERSON_NAME",
+      "text": "Klocko",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-042-08",
+      "category": "PERSON_NAME",
+      "text": "Yesenia Washington",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-042-10",
+      "category": "PERSON_NAME",
+      "text": "Klocko",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-01",
+      "category": "PERSON_NAME",
+      "text": "Maria Krajcik",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-05",
+      "category": "HOME_ADDRESS",
+      "text": "3739 Valley Oak Drive, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-06",
+      "category": "PERSON_NAME",
+      "text": "Lucia Nguyen",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-08",
+      "category": "PERSON_NAME",
+      "text": "Maria Krajcik",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-11",
+      "category": "PERSON_NAME",
+      "text": "Maria Krajcik",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-15",
+      "category": "PERSON_NAME",
+      "text": "Maria Krajcik",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-043-19",
+      "category": "PERSON_NAME",
+      "text": "Nguyen",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-044-03",
+      "category": "PERSON_NAME",
+      "text": "Mark Koss",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-044-04",
+      "category": "PERSON_NAME",
+      "text": "Mark Koss",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-044-05",
+      "category": "MEDICAL",
+      "text": "migraine with aura",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-044-06",
+      "category": "PERSON_NAME",
+      "text": "Koss",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-044-07",
+      "category": "HOME_ADDRESS",
+      "text": "2678 Cottonwood Court, Apt 210, Oak Valley, CA 95895",
+      "tags": [],
+      "characters": 44,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-045-02",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Morales",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-045-03",
+      "category": "HOME_ADDRESS",
+      "text": "2708 Primrose Circle, Unit 105 Willow Creek, CA 95894",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 45,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-045-08",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Morales",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-045-09",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Morales",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-046-02",
+      "category": "PERSON_NAME",
+      "text": "Carlee Khan",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-046-04",
+      "category": "PERSON_NAME",
+      "text": "Khan",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-046-06",
+      "category": "HOME_ADDRESS",
+      "text": "2441 Fulton Avenue, Apt 3, Riverbend, CA 95899",
+      "tags": [],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-047-10",
+      "category": "HOME_ADDRESS",
+      "text": "8747 Orchard Lane, Unit C, Riverbend, CA 95898",
+      "tags": [],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-01",
+      "category": "PERSON_NAME",
+      "text": "Jose Trantow",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-04",
+      "category": "PERSON_NAME",
+      "text": "Ngozi Gibson",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-07",
+      "category": "PERSON_NAME",
+      "text": "Ngozi Gibson",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-08",
+      "category": "PERSON_NAME",
+      "text": "Gibson",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-09",
+      "category": "MEDICAL",
+      "text": "type 2 diabetes",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-10",
+      "category": "MEDICAL",
+      "text": "metformin 500 mg twice daily",
+      "tags": [],
+      "characters": 24,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-11",
+      "category": "PERSON_NAME",
+      "text": "Gibson",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-048-12",
+      "category": "PERSON_NAME",
+      "text": "Jose Trantow",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-049-01",
+      "category": "PERSON_NAME",
+      "text": "Diego Nguyen",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-049-02",
+      "category": "HOME_ADDRESS",
+      "text": "8650 Canal Street, Unit C Oak Valley, CA 95895",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-049-03",
+      "category": "PERSON_NAME",
+      "text": "Diego Nguyen",
+      "tags": [
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-04",
+      "category": "PERSON_NAME",
+      "text": "Faith Tanaka",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-05",
+      "category": "PERSON_NAME",
+      "text": "Finn Orn",
+      "tags": [],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-06",
+      "category": "PERSON_NAME",
+      "text": "Yasmeen Kemmer",
+      "tags": [
+        "table"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-09",
+      "category": "PERSON_NAME",
+      "text": "Faith Tanaka",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-12",
+      "category": "PERSON_NAME",
+      "text": "Finn Orn",
+      "tags": [
+        "table"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-18",
+      "category": "PERSON_NAME",
+      "text": "Yasmeen Kemmer",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-19",
+      "category": "PERSON_NAME",
+      "text": "Kemmer",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-20",
+      "category": "PERSON_NAME",
+      "text": "Tanaka",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-22",
+      "category": "PERSON_NAME",
+      "text": "Tanaka",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-23",
+      "category": "MEDICAL",
+      "text": "asthma",
+      "tags": [],
+      "characters": 6,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-24",
+      "category": "PERSON_NAME",
+      "text": "Orn",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 3,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-050-26",
+      "category": "HOME_ADDRESS",
+      "text": "9680 Driftwood Lane Willow Creek, CA 95894",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-04",
+      "category": "PERSON_NAME",
+      "text": "Dmitri Beier",
+      "tags": [
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-07",
+      "category": "HOME_ADDRESS",
+      "text": "8612 Juniper Way, Apt 3, Oak Valley, CA 95895",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-08",
+      "category": "PERSON_NAME",
+      "text": "Leilani Washington",
+      "tags": [
+        "table"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-11",
+      "category": "HOME_ADDRESS",
+      "text": "5147 Sierra Vista Lane, Riverbend, CA 95899",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-12",
+      "category": "PERSON_NAME",
+      "text": "Piper Shanahan",
+      "tags": [
+        "table"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-15",
+      "category": "HOME_ADDRESS",
+      "text": "5622 Fulton Avenue, North Riverbend, CA 95897",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-17",
+      "category": "PERSON_NAME",
+      "text": "Dmitri Beier",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-19",
+      "category": "PERSON_NAME",
+      "text": "Beier",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-20",
+      "category": "PERSON_NAME",
+      "text": "Leilani Washington",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-23",
+      "category": "PERSON_NAME",
+      "text": "Washington",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-24",
+      "category": "PERSON_NAME",
+      "text": "Beier",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-051-25",
+      "category": "PERSON_NAME",
+      "text": "Piper Shanahan",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-052-03",
+      "category": "PERSON_NAME",
+      "text": "Grace Delgado-Smith",
+      "tags": [
+        "common-word-name",
+        "form-field",
+        "hyphenated-name"
+      ],
+      "characters": 18,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-052-04",
+      "category": "HOME_ADDRESS",
+      "text": "2672 Arden Way Cedar Grove, CA 95896",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 30,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-052-07",
+      "category": "PERSON_NAME",
+      "text": "Delgado-Smith",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-052-08",
+      "category": "PERSON_NAME",
+      "text": "Elena Sandhu",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-052-10",
+      "category": "PERSON_NAME",
+      "text": "Delgado-Smith",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-01",
+      "category": "PERSON_NAME",
+      "text": "Stephon Beer",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-05",
+      "category": "HOME_ADDRESS",
+      "text": "6425 Quail Run Court, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 37,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-06",
+      "category": "PERSON_NAME",
+      "text": "Rico Adeyemi",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-08",
+      "category": "PERSON_NAME",
+      "text": "Stephon Beer",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-11",
+      "category": "PERSON_NAME",
+      "text": "Stephon Beer",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-15",
+      "category": "PERSON_NAME",
+      "text": "Stephon Beer",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-053-19",
+      "category": "PERSON_NAME",
+      "text": "Adeyemi",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-054-03",
+      "category": "PERSON_NAME",
+      "text": "Lorenzo Khan",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-054-04",
+      "category": "PERSON_NAME",
+      "text": "Lorenzo Khan",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-054-05",
+      "category": "MEDICAL",
+      "text": "type 2 diabetes",
+      "tags": [],
+      "characters": 13,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-054-06",
+      "category": "PERSON_NAME",
+      "text": "Khan",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-054-07",
+      "category": "HOME_ADDRESS",
+      "text": "5362 Orchard Lane, North Riverbend, CA 95897",
+      "tags": [],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-055-02",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Daugherty",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-055-03",
+      "category": "HOME_ADDRESS",
+      "text": "6234 Manzanita Way North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-055-08",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Daugherty",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-055-09",
+      "category": "PERSON_NAME",
+      "text": "DeShawn Daugherty",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-056-02",
+      "category": "PERSON_NAME",
+      "text": "Arjun Washington",
+      "tags": [],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-056-04",
+      "category": "PERSON_NAME",
+      "text": "Washington",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-056-06",
+      "category": "HOME_ADDRESS",
+      "text": "817 Quail Run Court, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-057-10",
+      "category": "HOME_ADDRESS",
+      "text": "880 Sierra Vista Lane, Unit 12, Oak Valley, CA 95895",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 43,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-01",
+      "category": "PERSON_NAME",
+      "text": "Gerson Jakubowski",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-04",
+      "category": "PERSON_NAME",
+      "text": "Mei Ullrich",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-07",
+      "category": "PERSON_NAME",
+      "text": "Mei Ullrich",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-08",
+      "category": "PERSON_NAME",
+      "text": "Ullrich",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-09",
+      "category": "MEDICAL",
+      "text": "rheumatoid arthritis",
+      "tags": [],
+      "characters": 19,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-10",
+      "category": "MEDICAL",
+      "text": "gabapentin 300 mg",
+      "tags": [],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-11",
+      "category": "PERSON_NAME",
+      "text": "Ullrich",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-058-12",
+      "category": "PERSON_NAME",
+      "text": "Gerson Jakubowski",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-059-01",
+      "category": "PERSON_NAME",
+      "text": "Lelah Altenwerth",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-059-02",
+      "category": "HOME_ADDRESS",
+      "text": "5314 Sutterville Road North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 41,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-059-03",
+      "category": "PERSON_NAME",
+      "text": "Lelah Altenwerth",
+      "tags": [
+        "table"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-04",
+      "category": "PERSON_NAME",
+      "text": "Hope Witting",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-05",
+      "category": "PERSON_NAME",
+      "text": "Luis Patel",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-06",
+      "category": "PERSON_NAME",
+      "text": "Queen Sharma-Tran",
+      "tags": [
+        "hyphen-break",
+        "hyphenated-name",
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-09",
+      "category": "PERSON_NAME",
+      "text": "Hope Witting",
+      "tags": [
+        "common-word-name",
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-12",
+      "category": "PERSON_NAME",
+      "text": "Luis Patel",
+      "tags": [
+        "table"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-18",
+      "category": "PERSON_NAME",
+      "text": "Queen Sharma-Tran",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-19",
+      "category": "PERSON_NAME",
+      "text": "Sharma-Tran",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-20",
+      "category": "PERSON_NAME",
+      "text": "Witting",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-22",
+      "category": "PERSON_NAME",
+      "text": "Witting",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-23",
+      "category": "MEDICAL",
+      "text": "carpal tunnel syndrome",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-24",
+      "category": "PERSON_NAME",
+      "text": "Patel",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-060-26",
+      "category": "HOME_ADDRESS",
+      "text": "9033 Sierra Vista Lane Oak Valley, CA 95895",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-04",
+      "category": "PERSON_NAME",
+      "text": "Raphael Novak",
+      "tags": [
+        "table"
+      ],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-07",
+      "category": "HOME_ADDRESS",
+      "text": "8064 Arden Way, North Riverbend, CA 95897",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-08",
+      "category": "PERSON_NAME",
+      "text": "Harvey Swaniawski",
+      "tags": [
+        "table"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-11",
+      "category": "HOME_ADDRESS",
+      "text": "3360 Willowbrook Drive, Cedar Grove, CA 95896",
+      "tags": [
+        "line-wrapped",
+        "table"
+      ],
+      "characters": 39,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-13",
+      "category": "PERSON_NAME",
+      "text": "Raphael Novak",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-15",
+      "category": "PERSON_NAME",
+      "text": "Novak",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-16",
+      "category": "PERSON_NAME",
+      "text": "Harvey Swaniawski",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-19",
+      "category": "PERSON_NAME",
+      "text": "Swaniawski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-061-20",
+      "category": "PERSON_NAME",
+      "text": "Novak",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-062-03",
+      "category": "PERSON_NAME",
+      "text": "Hadley Powlowski",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-062-04",
+      "category": "HOME_ADDRESS",
+      "text": "2292 Arden Way, Unit C Riverbend, CA 95899",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-062-07",
+      "category": "PERSON_NAME",
+      "text": "Powlowski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-062-08",
+      "category": "PERSON_NAME",
+      "text": "Zaria Gallagher",
+      "tags": [],
+      "characters": 14,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-062-10",
+      "category": "PERSON_NAME",
+      "text": "Powlowski",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-01",
+      "category": "PERSON_NAME",
+      "text": "Hayley Schamberger",
+      "tags": [],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-05",
+      "category": "HOME_ADDRESS",
+      "text": "2916 Sierra Vista Lane, Apt 210, Willow Creek, CA 95894",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 46,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-06",
+      "category": "PERSON_NAME",
+      "text": "Will Kris",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-08",
+      "category": "PERSON_NAME",
+      "text": "Hayley Schamberger",
+      "tags": [],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-11",
+      "category": "PERSON_NAME",
+      "text": "Hayley Schamberger",
+      "tags": [],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-15",
+      "category": "PERSON_NAME",
+      "text": "Hayley Schamberger",
+      "tags": [],
+      "characters": 17,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-063-19",
+      "category": "PERSON_NAME",
+      "text": "Kris",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-064-03",
+      "category": "PERSON_NAME",
+      "text": "Santiago Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-064-04",
+      "category": "PERSON_NAME",
+      "text": "Santiago Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name"
+      ],
+      "characters": 23,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-064-05",
+      "category": "MEDICAL",
+      "text": "obstructive sleep apnea",
+      "tags": [],
+      "characters": 21,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-064-06",
+      "category": "PERSON_NAME",
+      "text": "Hernandez-Reyes",
+      "tags": [
+        "hyphenated-name",
+        "surname-only"
+      ],
+      "characters": 15,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-064-07",
+      "category": "HOME_ADDRESS",
+      "text": "7643 Buckeye Court, Willow Creek, CA 95894",
+      "tags": [],
+      "characters": 36,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-065-02",
+      "category": "PERSON_NAME",
+      "text": "Andrei Fahey",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-065-03",
+      "category": "HOME_ADDRESS",
+      "text": "1008 Driftwood Lane, Unit C Oak Valley, CA 95895",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 40,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-065-08",
+      "category": "PERSON_NAME",
+      "text": "Andrei Fahey",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-065-09",
+      "category": "PERSON_NAME",
+      "text": "Andrei Fahey",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-066-02",
+      "category": "PERSON_NAME",
+      "text": "Tuan Rich",
+      "tags": [
+        "common-word-name"
+      ],
+      "characters": 8,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-066-04",
+      "category": "PERSON_NAME",
+      "text": "Rich",
+      "tags": [
+        "common-word-name",
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-066-06",
+      "category": "HOME_ADDRESS",
+      "text": "192 Cottonwood Court, Unit 12, Riverbend, CA 95898",
+      "tags": [],
+      "characters": 43,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-067-10",
+      "category": "HOME_ADDRESS",
+      "text": "7531 Tamarack Drive, Oak Valley, CA 95895",
+      "tags": [],
+      "characters": 35,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-01",
+      "category": "PERSON_NAME",
+      "text": "Vilma Farrell",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-04",
+      "category": "PERSON_NAME",
+      "text": "Montana Novak",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-07",
+      "category": "PERSON_NAME",
+      "text": "Montana Novak",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-08",
+      "category": "PERSON_NAME",
+      "text": "Novak",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-09",
+      "category": "MEDICAL",
+      "text": "a torn rotator cuff",
+      "tags": [],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-10",
+      "category": "MEDICAL",
+      "text": "metformin 500 mg twice daily",
+      "tags": [],
+      "characters": 24,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-11",
+      "category": "PERSON_NAME",
+      "text": "Novak",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-068-12",
+      "category": "PERSON_NAME",
+      "text": "Vilma Farrell",
+      "tags": [],
+      "characters": 12,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-069-01",
+      "category": "PERSON_NAME",
+      "text": "Guadalupe Ivanova",
+      "tags": [
+        "form-field"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-069-02",
+      "category": "HOME_ADDRESS",
+      "text": "8250 Primrose Circle North Riverbend, CA 95897",
+      "tags": [
+        "form-field",
+        "line-wrapped"
+      ],
+      "characters": 40,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-069-03",
+      "category": "PERSON_NAME",
+      "text": "Guadalupe Ivanova",
+      "tags": [
+        "table"
+      ],
+      "characters": 16,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-04",
+      "category": "PERSON_NAME",
+      "text": "Kenji Pham",
+      "tags": [],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-05",
+      "category": "PERSON_NAME",
+      "text": "Maria Thiel",
+      "tags": [],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-06",
+      "category": "PERSON_NAME",
+      "text": "Omar DuBuque",
+      "tags": [
+        "table"
+      ],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-09",
+      "category": "PERSON_NAME",
+      "text": "Kenji Pham",
+      "tags": [
+        "table"
+      ],
+      "characters": 9,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-12",
+      "category": "PERSON_NAME",
+      "text": "Maria Thiel",
+      "tags": [
+        "table"
+      ],
+      "characters": 10,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-18",
+      "category": "PERSON_NAME",
+      "text": "Omar DuBuque",
+      "tags": [],
+      "characters": 11,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-19",
+      "category": "PERSON_NAME",
+      "text": "DuBuque",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 7,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-20",
+      "category": "PERSON_NAME",
+      "text": "Pham",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-22",
+      "category": "PERSON_NAME",
+      "text": "Pham",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 4,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-23",
+      "category": "MEDICAL",
+      "text": "carpal tunnel syndrome",
+      "tags": [
+        "line-wrapped"
+      ],
+      "characters": 20,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-24",
+      "category": "PERSON_NAME",
+      "text": "Thiel",
+      "tags": [
+        "surname-only"
+      ],
+      "characters": 5,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    },
+    {
+      "labelId": "dev-070-26",
+      "category": "HOME_ADDRESS",
+      "text": "9821 Larkspur Lane, Apt 3 Riverbend, CA 95899",
+      "tags": [
+        "page-spanning"
+      ],
+      "characters": 38,
+      "covered": 0,
+      "flaggedAsOtherCategory": false
+    }
+  ],
+  "falsePositives": [
+    {
+      "documentId": "dev-001",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0110",
+      "labelIds": [
+        "dev-001-21"
+      ]
+    },
+    {
+      "documentId": "dev-001",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-001-22"
+      ]
+    },
+    {
+      "documentId": "dev-002",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "willie.hammes@cityofriverbend.example",
+      "labelIds": [
+        "dev-002-12"
+      ]
+    },
+    {
+      "documentId": "dev-002",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0111",
+      "labelIds": [
+        "dev-002-13"
+      ]
+    },
+    {
+      "documentId": "dev-003",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "melody.bosco@cityofriverbend.example",
+      "labelIds": [
+        "dev-003-04"
+      ]
+    },
+    {
+      "documentId": "dev-003",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "melody.bosco@cityofriverbend.example",
+      "labelIds": [
+        "dev-003-10"
+      ]
+    },
+    {
+      "documentId": "dev-003",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-003-14"
+      ]
+    },
+    {
+      "documentId": "dev-003",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "melody.bosco@cityofriverbend.example",
+      "labelIds": [
+        "dev-003-18"
+      ]
+    },
+    {
+      "documentId": "dev-004",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0113",
+      "labelIds": [
+        "dev-004-11"
+      ]
+    },
+    {
+      "documentId": "dev-005",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0114",
+      "labelIds": [
+        "dev-005-11"
+      ]
+    },
+    {
+      "documentId": "dev-006",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0115",
+      "labelIds": [
+        "dev-006-09"
+      ]
+    },
+    {
+      "documentId": "dev-006",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-006-10"
+      ]
+    },
+    {
+      "documentId": "dev-007",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0116",
+      "labelIds": [
+        "dev-007-14"
+      ]
+    },
+    {
+      "documentId": "dev-008",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0113",
+      "labelIds": [
+        "dev-008-13"
+      ]
+    },
+    {
+      "documentId": "dev-009",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0117",
+      "labelIds": [
+        "dev-009-07"
+      ]
+    },
+    {
+      "documentId": "dev-009",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-009-08"
+      ]
+    },
+    {
+      "documentId": "dev-010",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0118",
+      "labelIds": [
+        "dev-010-16"
+      ]
+    },
+    {
+      "documentId": "dev-010",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "kurt.kautzer@cityofriverbe nd.example",
+      "labelIds": [
+        "dev-010-17"
+      ]
+    },
+    {
+      "documentId": "dev-010",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0118",
+      "labelIds": [
+        "dev-010-31"
+      ]
+    },
+    {
+      "documentId": "dev-010",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "nellie.quigley@cityofriverbend.example",
+      "labelIds": [
+        "dev-010-32"
+      ]
+    },
+    {
+      "documentId": "dev-011",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0110",
+      "labelIds": [
+        "dev-011-21"
+      ]
+    },
+    {
+      "documentId": "dev-011",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-011-22"
+      ]
+    },
+    {
+      "documentId": "dev-012",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "lottie.keeling@cityofriverbend.example",
+      "labelIds": [
+        "dev-012-12"
+      ]
+    },
+    {
+      "documentId": "dev-012",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0111",
+      "labelIds": [
+        "dev-012-13"
+      ]
+    },
+    {
+      "documentId": "dev-013",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "lucie.dickens@cityofriverbend.example",
+      "labelIds": [
+        "dev-013-04"
+      ]
+    },
+    {
+      "documentId": "dev-013",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "lucie.dickens@cityofriverbend.example",
+      "labelIds": [
+        "dev-013-10"
+      ]
+    },
+    {
+      "documentId": "dev-013",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-013-14"
+      ]
+    },
+    {
+      "documentId": "dev-013",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "lucie.dickens@cityofriverbend.example",
+      "labelIds": [
+        "dev-013-18"
+      ]
+    },
+    {
+      "documentId": "dev-014",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-014-11"
+      ]
+    },
+    {
+      "documentId": "dev-015",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0114",
+      "labelIds": [
+        "dev-015-11"
+      ]
+    },
+    {
+      "documentId": "dev-016",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0115",
+      "labelIds": [
+        "dev-016-09"
+      ]
+    },
+    {
+      "documentId": "dev-016",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-016-10"
+      ]
+    },
+    {
+      "documentId": "dev-017",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0116",
+      "labelIds": [
+        "dev-017-14"
+      ]
+    },
+    {
+      "documentId": "dev-018",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0113",
+      "labelIds": [
+        "dev-018-13"
+      ]
+    },
+    {
+      "documentId": "dev-019",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0117",
+      "labelIds": [
+        "dev-019-07"
+      ]
+    },
+    {
+      "documentId": "dev-019",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-019-08"
+      ]
+    },
+    {
+      "documentId": "dev-020",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0118",
+      "labelIds": [
+        "dev-020-16"
+      ]
+    },
+    {
+      "documentId": "dev-020",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "lonny.wolf@cityofriverbend .example",
+      "labelIds": [
+        "dev-020-17"
+      ]
+    },
+    {
+      "documentId": "dev-020",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0118",
+      "labelIds": [
+        "dev-020-31"
+      ]
+    },
+    {
+      "documentId": "dev-020",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "rossie.cronin@cityofriverbend.example",
+      "labelIds": [
+        "dev-020-32"
+      ]
+    },
+    {
+      "documentId": "dev-021",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0110",
+      "labelIds": [
+        "dev-021-21"
+      ]
+    },
+    {
+      "documentId": "dev-021",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-021-22"
+      ]
+    },
+    {
+      "documentId": "dev-022",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "bailee.douglas@cityofriverbend.example",
+      "labelIds": [
+        "dev-022-12"
+      ]
+    },
+    {
+      "documentId": "dev-022",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0111",
+      "labelIds": [
+        "dev-022-13"
+      ]
+    },
+    {
+      "documentId": "dev-023",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "raheem.lowe@cityofriverbend.example",
+      "labelIds": [
+        "dev-023-04"
+      ]
+    },
+    {
+      "documentId": "dev-023",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "raheem.lowe@cityofriverbend.example",
+      "labelIds": [
+        "dev-023-10"
+      ]
+    },
+    {
+      "documentId": "dev-023",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-023-14"
+      ]
+    },
+    {
+      "documentId": "dev-023",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "raheem.lowe@cityofriverbend.example",
+      "labelIds": [
+        "dev-023-18"
+      ]
+    },
+    {
+      "documentId": "dev-024",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-024-11"
+      ]
+    },
+    {
+      "documentId": "dev-025",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0114",
+      "labelIds": [
+        "dev-025-11"
+      ]
+    },
+    {
+      "documentId": "dev-026",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0115",
+      "labelIds": [
+        "dev-026-08"
+      ]
+    },
+    {
+      "documentId": "dev-026",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-026-09"
+      ]
+    },
+    {
+      "documentId": "dev-027",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0116",
+      "labelIds": [
+        "dev-027-14"
+      ]
+    },
+    {
+      "documentId": "dev-028",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0113",
+      "labelIds": [
+        "dev-028-13"
+      ]
+    },
+    {
+      "documentId": "dev-029",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0117",
+      "labelIds": [
+        "dev-029-07"
+      ]
+    },
+    {
+      "documentId": "dev-029",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-029-08"
+      ]
+    },
+    {
+      "documentId": "dev-030",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0118",
+      "labelIds": [
+        "dev-030-16"
+      ]
+    },
+    {
+      "documentId": "dev-030",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "jairo.collier@cityofriverben d.example",
+      "labelIds": [
+        "dev-030-17"
+      ]
+    },
+    {
+      "documentId": "dev-030",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916.555.0118",
+      "labelIds": [
+        "dev-030-31"
+      ]
+    },
+    {
+      "documentId": "dev-030",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "marianna.adams@cityofriverbend.example",
+      "labelIds": [
+        "dev-030-32"
+      ]
+    },
+    {
+      "documentId": "dev-031",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0110",
+      "labelIds": [
+        "dev-031-26"
+      ]
+    },
+    {
+      "documentId": "dev-031",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-031-27"
+      ]
+    },
+    {
+      "documentId": "dev-032",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "aditya.okon@cityofriverbend.example",
+      "labelIds": [
+        "dev-032-12"
+      ]
+    },
+    {
+      "documentId": "dev-032",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0111",
+      "labelIds": [
+        "dev-032-13"
+      ]
+    },
+    {
+      "documentId": "dev-033",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "arely.ohara@cityofriverbend.example",
+      "labelIds": [
+        "dev-033-04"
+      ]
+    },
+    {
+      "documentId": "dev-033",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "arely.ohara@cityofriverbend.example",
+      "labelIds": [
+        "dev-033-10"
+      ]
+    },
+    {
+      "documentId": "dev-033",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-033-14"
+      ]
+    },
+    {
+      "documentId": "dev-033",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "arely.ohara@cityofriverbend.example",
+      "labelIds": [
+        "dev-033-18"
+      ]
+    },
+    {
+      "documentId": "dev-034",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0113",
+      "labelIds": [
+        "dev-034-11"
+      ]
+    },
+    {
+      "documentId": "dev-035",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0114",
+      "labelIds": [
+        "dev-035-11"
+      ]
+    },
+    {
+      "documentId": "dev-036",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0115",
+      "labelIds": [
+        "dev-036-09"
+      ]
+    },
+    {
+      "documentId": "dev-036",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-036-10"
+      ]
+    },
+    {
+      "documentId": "dev-037",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0116",
+      "labelIds": [
+        "dev-037-14"
+      ]
+    },
+    {
+      "documentId": "dev-038",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-038-13"
+      ]
+    },
+    {
+      "documentId": "dev-039",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0117",
+      "labelIds": [
+        "dev-039-07"
+      ]
+    },
+    {
+      "documentId": "dev-039",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-039-08"
+      ]
+    },
+    {
+      "documentId": "dev-040",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-040-16"
+      ]
+    },
+    {
+      "documentId": "dev-040",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "zachariah.watsica@cityofriv erbend.example",
+      "labelIds": [
+        "dev-040-17"
+      ]
+    },
+    {
+      "documentId": "dev-040",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-040-31"
+      ]
+    },
+    {
+      "documentId": "dev-040",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "cali.windler@cityofriverbend.example",
+      "labelIds": [
+        "dev-040-32"
+      ]
+    },
+    {
+      "documentId": "dev-041",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0110",
+      "labelIds": [
+        "dev-041-26"
+      ]
+    },
+    {
+      "documentId": "dev-041",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-041-27"
+      ]
+    },
+    {
+      "documentId": "dev-042",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "jeanette.torp@cityofriverbend.example",
+      "labelIds": [
+        "dev-042-12"
+      ]
+    },
+    {
+      "documentId": "dev-042",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0111",
+      "labelIds": [
+        "dev-042-13"
+      ]
+    },
+    {
+      "documentId": "dev-043",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "cedrick.ondricka@cityofriverbend.example",
+      "labelIds": [
+        "dev-043-04"
+      ]
+    },
+    {
+      "documentId": "dev-043",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "cedrick.ondricka@cityofriverbend.example",
+      "labelIds": [
+        "dev-043-10"
+      ]
+    },
+    {
+      "documentId": "dev-043",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0112",
+      "labelIds": [
+        "dev-043-14"
+      ]
+    },
+    {
+      "documentId": "dev-043",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "cedrick.ondricka@cityofriverbend.example",
+      "labelIds": [
+        "dev-043-18"
+      ]
+    },
+    {
+      "documentId": "dev-044",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-044-11"
+      ]
+    },
+    {
+      "documentId": "dev-045",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0114",
+      "labelIds": [
+        "dev-045-11"
+      ]
+    },
+    {
+      "documentId": "dev-046",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916-555-0115",
+      "labelIds": [
+        "dev-046-08"
+      ]
+    },
+    {
+      "documentId": "dev-046",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-046-09"
+      ]
+    },
+    {
+      "documentId": "dev-047",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0116",
+      "labelIds": [
+        "dev-047-14"
+      ]
+    },
+    {
+      "documentId": "dev-048",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-048-13"
+      ]
+    },
+    {
+      "documentId": "dev-049",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0117",
+      "labelIds": [
+        "dev-049-07"
+      ]
+    },
+    {
+      "documentId": "dev-049",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-049-08"
+      ]
+    },
+    {
+      "documentId": "dev-050",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0118",
+      "labelIds": [
+        "dev-050-16"
+      ]
+    },
+    {
+      "documentId": "dev-050",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "adele.johns@cityofriverben d.example",
+      "labelIds": [
+        "dev-050-17"
+      ]
+    },
+    {
+      "documentId": "dev-050",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916.555.0118",
+      "labelIds": [
+        "dev-050-31"
+      ]
+    },
+    {
+      "documentId": "dev-050",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "carol.kutch@cityofriverbend.example",
+      "labelIds": [
+        "dev-050-32"
+      ]
+    },
+    {
+      "documentId": "dev-051",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0110",
+      "labelIds": [
+        "dev-051-26"
+      ]
+    },
+    {
+      "documentId": "dev-051",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-051-27"
+      ]
+    },
+    {
+      "documentId": "dev-052",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "jocelyn.williamson@cityofriverbend.example",
+      "labelIds": [
+        "dev-052-12"
+      ]
+    },
+    {
+      "documentId": "dev-052",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0111",
+      "labelIds": [
+        "dev-052-13"
+      ]
+    },
+    {
+      "documentId": "dev-053",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "toy.mertz@cityofriverbend.example",
+      "labelIds": [
+        "dev-053-04"
+      ]
+    },
+    {
+      "documentId": "dev-053",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "toy.mertz@cityofriverbend.example",
+      "labelIds": [
+        "dev-053-10"
+      ]
+    },
+    {
+      "documentId": "dev-053",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-053-14"
+      ]
+    },
+    {
+      "documentId": "dev-053",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "toy.mertz@cityofriverbend.example",
+      "labelIds": [
+        "dev-053-18"
+      ]
+    },
+    {
+      "documentId": "dev-054",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-054-11"
+      ]
+    },
+    {
+      "documentId": "dev-055",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0114",
+      "labelIds": [
+        "dev-055-11"
+      ]
+    },
+    {
+      "documentId": "dev-056",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0115",
+      "labelIds": [
+        "dev-056-08"
+      ]
+    },
+    {
+      "documentId": "dev-056",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-056-09"
+      ]
+    },
+    {
+      "documentId": "dev-057",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0116",
+      "labelIds": [
+        "dev-057-14"
+      ]
+    },
+    {
+      "documentId": "dev-058",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916-555-0113",
+      "labelIds": [
+        "dev-058-13"
+      ]
+    },
+    {
+      "documentId": "dev-059",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0117",
+      "labelIds": [
+        "dev-059-07"
+      ]
+    },
+    {
+      "documentId": "dev-059",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-059-08"
+      ]
+    },
+    {
+      "documentId": "dev-060",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-060-16"
+      ]
+    },
+    {
+      "documentId": "dev-060",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "mireya.shields@cityofriverb end.example",
+      "labelIds": [
+        "dev-060-17"
+      ]
+    },
+    {
+      "documentId": "dev-060",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-060-31"
+      ]
+    },
+    {
+      "documentId": "dev-060",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "herta.oconner@cityofriverbend.example",
+      "labelIds": [
+        "dev-060-32"
+      ]
+    },
+    {
+      "documentId": "dev-061",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0110",
+      "labelIds": [
+        "dev-061-21"
+      ]
+    },
+    {
+      "documentId": "dev-061",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "police.records@cityofriverbend.example",
+      "labelIds": [
+        "dev-061-22"
+      ]
+    },
+    {
+      "documentId": "dev-062",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "mckenna.gibson@cityofriverbend.example",
+      "labelIds": [
+        "dev-062-12"
+      ]
+    },
+    {
+      "documentId": "dev-062",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "916.555.0111",
+      "labelIds": [
+        "dev-062-13"
+      ]
+    },
+    {
+      "documentId": "dev-063",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "eloisa.keeling@cityofriverbend.example",
+      "labelIds": [
+        "dev-063-04"
+      ]
+    },
+    {
+      "documentId": "dev-063",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "eloisa.keeling@cityofriverbend.example",
+      "labelIds": [
+        "dev-063-10"
+      ]
+    },
+    {
+      "documentId": "dev-063",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0112",
+      "labelIds": [
+        "dev-063-14"
+      ]
+    },
+    {
+      "documentId": "dev-063",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "eloisa.keeling@cityofriverbend.example",
+      "labelIds": [
+        "dev-063-18"
+      ]
+    },
+    {
+      "documentId": "dev-064",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0113",
+      "labelIds": [
+        "dev-064-11"
+      ]
+    },
+    {
+      "documentId": "dev-065",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0114",
+      "labelIds": [
+        "dev-065-11"
+      ]
+    },
+    {
+      "documentId": "dev-066",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0115",
+      "labelIds": [
+        "dev-066-08"
+      ]
+    },
+    {
+      "documentId": "dev-066",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "service311@cityofriverbend.example",
+      "labelIds": [
+        "dev-066-09"
+      ]
+    },
+    {
+      "documentId": "dev-067",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0116",
+      "labelIds": [
+        "dev-067-14"
+      ]
+    },
+    {
+      "documentId": "dev-068",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0113",
+      "labelIds": [
+        "dev-068-13"
+      ]
+    },
+    {
+      "documentId": "dev-069",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "916.555.0117",
+      "labelIds": [
+        "dev-069-07"
+      ]
+    },
+    {
+      "documentId": "dev-069",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "accounts.receivable@cityofriverbend.example",
+      "labelIds": [
+        "dev-069-08"
+      ]
+    },
+    {
+      "documentId": "dev-070",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.8,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-070-16"
+      ]
+    },
+    {
+      "documentId": "dev-070",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "sammie.conroy@cityofriver bend.example",
+      "labelIds": [
+        "dev-070-17"
+      ]
+    },
+    {
+      "documentId": "dev-070",
+      "category": "PHONE",
+      "detector": "rule:phone",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "(916) 555-0118",
+      "labelIds": [
+        "dev-070-31"
+      ]
+    },
+    {
+      "documentId": "dev-070",
+      "category": "EMAIL",
+      "detector": "rule:email",
+      "kind": "HardNegative",
+      "confidence": 0.9,
+      "text": "garrett.ohara@cityofriverbend.example",
+      "labelIds": [
+        "dev-070-32"
+      ]
+    }
+  ]
+}
