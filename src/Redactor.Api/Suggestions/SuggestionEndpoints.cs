@@ -2,6 +2,7 @@ using Redactor.Api.Auth;
 using Redactor.Api.Common;
 using Redactor.Application.Audit;
 using Redactor.Application.Suggestions;
+using Redactor.Detection;
 
 namespace Redactor.Api.Suggestions;
 
@@ -21,6 +22,11 @@ internal static class SuggestionEndpoints
                 return TypedResults.Ok(list);
             }));
 
+        // A redaction marked by hand: text ranges or a box on a page. Accepted by the reviewer who adds it.
+        documents.MapPost("/{id:int}/suggestions", async (int id, AddManualRedactionCommand body, ISuggestionService service, CancellationToken ct) =>
+            (await service.AddManualAsync(id, body, ct)).ToHttpResult(TypedResults.Ok))
+            .Audited(AuditActions.SuggestionAddedManually);
+
         var suggestions = api.MapGroup("/suggestions")
             .WithTags("Suggestions")
             .RequireAuthorization(Policies.Staff);
@@ -33,6 +39,16 @@ internal static class SuggestionEndpoints
         suggestions.MapPost("/{id:long}/accept-all-occurrences", async (long id, AcceptAllOccurrencesCommand body, ISuggestionService service, CancellationToken ct) =>
             (await service.AcceptAllOccurrencesAsync(id, body, ct)).ToHttpResult(TypedResults.Ok))
             .Audited(AuditActions.SuggestionAcceptedAll);
+
+        // Manual redactions only; the token comes in the query because DELETE has no body.
+        suggestions.MapDelete("/{id:long}", async (long id, string? rowVersion, ISuggestionService service, CancellationToken ct) =>
+            (await service.RemoveManualAsync(id, rowVersion, ct)).ToHttpResult(TypedResults.Ok))
+            .Audited(AuditActions.SuggestionRemovedManually);
+
+        // The categories a reviewer can choose for a manual redaction.
+        api.MapGet("/categories", () => TypedResults.Ok(Categories.All.Select(c => new CategoryDto(c.Code, c.DisplayName)).ToList()))
+            .WithTags("Suggestions")
+            .RequireAuthorization(Policies.Staff);
 
         return api;
     }

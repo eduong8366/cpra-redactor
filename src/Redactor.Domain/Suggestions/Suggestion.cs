@@ -60,6 +60,15 @@ public enum SuggestionStatus
     Rejected = 2,
 }
 
+public enum ManualKind
+{
+    /// <summary>Selected in the extracted text.</summary>
+    Text = 0,
+
+    /// <summary>A box drawn on a page image.</summary>
+    Area = 1,
+}
+
 /// <summary>A range of the document's canonical text, <c>[Start, End)</c>.</summary>
 public readonly record struct TextSpan(int Start, int End);
 
@@ -72,6 +81,8 @@ public sealed class Suggestion
     public const int ReasonMaxLength = 300;
     public const int DetectorMaxLength = 100;
     public const int CategoryMaxLength = 32;
+    public const string ManualTextDetector = "manual:text";
+    public const string ManualAreaDetector = "manual:area";
 
     private readonly List<SuggestionRegion> regions = [];
 
@@ -98,7 +109,8 @@ public sealed class Suggestion
 
     /// <summary>
     /// The ranges that hold the value: one, or more when running headers and footers interrupt a value that
-    /// continues on the next page. The text between them is not part of the suggestion.
+    /// continues on the next page. The text between them is not part of the suggestion. Empty only for a
+    /// manual box drawn over something that is not text.
     /// </summary>
     public IReadOnlyList<TextSpan> Segments { get; private set; } = [];
 
@@ -163,6 +175,70 @@ public sealed class Suggestion
         suggestion.regions.AddRange(regions);
         return suggestion;
     }
+
+    /// <summary>
+    /// A redaction a reviewer added by hand: a text selection, or a box drawn on a page. It is accepted at
+    /// once, by the reviewer who added it. A box over a picture or a signature holds no text: it then has no
+    /// segments, starts and ends at <paramref name="anchor"/> (the page's first offset, for ordering) and is
+    /// redacted by its region alone.
+    /// </summary>
+    public static Suggestion Manual(
+        int documentId,
+        string categoryCode,
+        IReadOnlyList<TextSpan> segments,
+        int anchor,
+        ManualKind kind,
+        IEnumerable<SuggestionRegion> regions,
+        string userId,
+        DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(categoryCode);
+        ArgumentNullException.ThrowIfNull(segments);
+        ArgumentNullException.ThrowIfNull(regions);
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown kind of manual redaction.");
+        }
+
+        if (segments.Any(s => s.Start < 0 || s.End <= s.Start) || segments.Zip(segments.Skip(1)).Any(p => p.Second.Start < p.First.End))
+        {
+            throw new ArgumentException("Segments must be ordered and non-overlapping ranges.", nameof(segments));
+        }
+
+        if (kind == ManualKind.Text && segments.Count == 0)
+        {
+            throw new ArgumentException("A text selection needs at least one segment.", nameof(segments));
+        }
+
+        var regionList = regions.ToList();
+        if (regionList.Count == 0)
+        {
+            throw new ArgumentException("A manual redaction needs at least one region.", nameof(regions));
+        }
+
+        var suggestion = new Suggestion
+        {
+            DocumentId = documentId,
+            DetectionRunId = null,
+            Source = SuggestionSource.Manual,
+            CategoryCode = categoryCode,
+            CharStart = segments.Count > 0 ? segments[0].Start : anchor,
+            CharEnd = segments.Count > 0 ? segments[^1].End : anchor,
+            Segments = segments.ToList(),
+            DetectorId = kind == ManualKind.Text ? ManualTextDetector : ManualAreaDetector,
+            Reason = kind == ManualKind.Text ? "Selected in the text by a reviewer." : "Box drawn on the page by a reviewer.",
+            Confidence = null,
+            Status = SuggestionStatus.Accepted,
+            DecidedByUserId = userId,
+            DecidedAtUtc = nowUtc,
+        };
+        suggestion.regions.AddRange(regionList);
+        return suggestion;
+    }
+
+    /// <summary>Only manual redactions can be removed; a detector's suggestion is rejected instead, so its history stays.</summary>
+    public bool CanRemove => Source == SuggestionSource.Manual;
 
     /// <summary>
     /// Records a reviewer's decision. Pending undoes an earlier decision and clears who made it (the audit log
