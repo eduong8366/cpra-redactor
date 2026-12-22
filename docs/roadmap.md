@@ -12,8 +12,8 @@ Each milestone ends with a working demo.
 | S5 | Synthetic dataset generator and labels | ✅ Done |
 | S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | ✅ Done |
 | S7 | Review screen | ✅ Done |
-| S8 | Manual redactions and accessibility hardening | ⏭ Next |
-| S9 | Approval workflow and true-redaction export with verification | |
+| S8 | Manual redactions and accessibility hardening | ✅ Done |
+| S9 | Approval workflow and true-redaction export with verification | ⏭ Next |
 | S10 | LLM detector (local and fake providers) | |
 | S11 | Azure setup and AI evaluation | |
 | S12 | Deploy to Azure | |
@@ -90,27 +90,38 @@ Each milestone ends with a working demo.
 - Browser check in headless Edge (puppeteer-core from a scratch folder) on `dev-010.pdf`: 8 Tabs reach the list, all 15 suggestions decided with single keys, every decision announced, U undid one, End turned the page view to page 4. No console errors or failed requests, and the API log held no values. The check found that the page image rendered at 300 px (measured on the wrapper instead of the column) and that solid outlines hid accepted values; both fixed.
 - Tests: 112 domain (16 new: decisions, review states, reprocessing), 90 detection (6 new: occurrence keys), 123 API integration (12 new: accept, change and undo, stale token, malformed input, unknown id, submitted document, occurrence groups, accept all keeping rejections, audit without values, reprocessing before and after review starts), 104 Vitest (23 new: review model, listbox keyboard behavior, review screen flows, overlay, conflict, read-only).
 
-## S8 – next
-- Branch `s08-manual-a11y`.
-- Manual redactions: select text in the text view (keyboard too) or draw a box on the page (mouse, with a keyboard equivalent); `POST /documents/{id}/suggestions` with source Manual. Occurrence groups already cover manual suggestions.
-- Make the review keys (A, R, U) configurable or able to be turned off (WCAG 2.1.4).
-- Playwright and axe in CI; the NVDA and keyboard script in `docs/accessibility.md`; 200% zoom and 320 px reflow; forced-colors check of the overlay (pattern fills are CSS backgrounds that high-contrast mode removes; outlines and labels remain).
-- A small Supervisor page for the holiday calendar (open issue).
+## S8 – done
+- Branch `s08-manual-a11y`. [ADR 0010](adr/0010-manual-redactions-and-accessibility-testing.md), [accessibility.md](accessibility.md).
+- Manual redactions: `POST /documents/{id}/suggestions` with text ranges (one suggestion per range, up to 100) or a box on a page; `DELETE /suggestions/{id}?rowVersion=` removes a manual one (rule suggestions are rejected instead); `GET /categories` for the picker. Source Manual, accepted by the reviewer who adds it, fixed reason, no confidence. Pure `ManualSelection` in Detection (trim, split at page breaks; letters inside a box, one segment per run). Regions come from the letter boxes for text and are the drawn rectangle for a box. A box over no text has no segments and its own occurrence group. Duplicates in the same category are skipped or answer 409. Audited as `suggestion.add_manual` and `suggestion.remove_manual` without text. No schema change.
+- SPA: **Add a redaction** (the keyboard path): search the extracted text (case ignored, whitespace and in-word line breaks tolerated), tick the matches, choose a category; or select text with the mouse and "Use the selected text". **Draw a redaction box** on the page images: drag, or arrow keys to move, Shift+arrows to resize, Enter to add, Escape to cancel; converted to PDF points with pdf.js. Remove button for manual items. Text pieces carry their offsets; overlapping suggestions keep their tags.
+- WCAG 2.1.4: the A, R, U shortcuts can be turned off or remapped (letters or digits, no clashes), kept in `localStorage`; the hint states the current keys.
+- Holiday calendar page for Supervisors (`/holidays`): list by year with weekdays, add, remove with confirmation and focus management.
+- Forced-colors stylesheet: outlines in system colors, the selection ring (a shadow) redrawn as a `Highlight` outline, bordered labels. Confirmed in a test that the patterns are removed and the outline and label remain.
+- `tests/Redactor.Web.E2E` (Playwright 1.66, axe 4.14): axe with WCAG 2.0/2.1 A and AA rules on every page and review state (zero violations), the S8 demo with the keyboard only, the mouse selection path, reflow at 320 px and 640 px (200%), forced colors. Runs against its own database and port; a CI `e2e` job with SQL Server 2022 as a service container. The root `.gitignore`'s `*.e2e` matched the folder, so it has an exception.
+- The tests found and S8 fixed: the search missed a name broken after its hyphen in a table cell (dev-010), and visually hidden text in a wide table escaped its scroll region and widened the page at 320 px (`.table-scroll` is now positioned).
+- Tests: 115 domain (3 new), 99 detection (9 new: selections and boxes), 145 API integration (22 new: text and box redactions, trimming, batches and occurrence groups, duplicates, clamping, validation, refusals, removal, stale tokens, audit without text, categories), 130 Vitest (26 new: search, pieces with offsets, selection mapping, manual add/remove, errors, shortcuts off and remapped, keyboard box drawing, holiday page), 16 Playwright (all passing locally in Edge against LocalDB).
+
+## S9 – next
+- Branch `s09-approval-export`.
+- Submit, approve and return state machine; the iText pdfSweep `IPdfRedactor`; the sanitizer; automatic post-export verification that blocks the download; audit events and the retention purge.
+- Export redacts every accepted suggestion's regions, manual boxes included (their region is the drawn rectangle, which may cover images).
+- Run the NVDA script in `docs/accessibility.md` and record the results (open issue below).
 
 ## Open issues
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
 - The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S6 were merged in PRs #1–#5; merge `s07-review` once CI passes.
 - AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
 - Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
-- There is no UI for the holiday calendar yet (API only). Add a small Supervisor page, possibly with S8.
 - The default holiday list is a demo default (CalHR closures). Gov. Code §6700 lists more holidays, and cities and counties set their own.
 - `EnableRetryOnFailure` is off: the explicit transactions in the audit log and request service must first be wrapped in an execution strategy. Needed for Azure SQL (S12).
 - The hash chain cannot by itself detect removal of the newest rows (there is no later row to break). The trigger and permissions block it for the app; to detect it after the fact, periodically record the head hash outside the database (for example in the deployment logs or Blob storage). Consider in S9 or S12.
 - S12: add forwarded-headers handling for App Service so HTTPS detection and per-address rate limiting see the client, not the proxy.
 - CI warns that actions/checkout@v4, setup-dotnet@v4, setup-node@v4, upload-artifact@v4 and gitleaks-action@v2 target Node 20 (the runner forces them onto Node 24). Bump them when newer majors exist.
-- The UI has been checked with unit tests, HTTP smoke tests and headless Edge runs (S5, S7), not yet with a screen reader; the axe and Playwright pass is planned for S8.
+- The UI is checked by axe, Playwright keyboard runs, unit tests and forced-colors and reflow tests (S8), but **not yet with a screen reader**. The NVDA script in `docs/accessibility.md` needs a person to run it and record what NVDA says; its results row is marked "Not run yet".
 - Optional: install gitleaks locally and add it as a pre-commit hook.
-- The pdf.js page view has now been checked in headless Edge (S5) but not with a screen reader or at 200% zoom; that is part of the S8 Playwright and NVDA pass.
+- The new `e2e` CI job has only run locally (Edge, LocalDB). Its first CI run is on the S8 pull request; watch the SQL Server service container's health check and the Chromium install there.
+- The manual text search runs in the browser over the document text. Fine at the 30-page cap; larger documents would need a server-side search that returns offsets.
+- Manual redactions have no "propagate to every occurrence" action: the search plus "Select all" covers it, so a reviewer sees each match first. Reconsider with S10 if AI suggestions make it common.
 - The Blob document store is untested against Azure (no Azurite in CI). Test it in S12 with the managed identity, add the Blob lifecycle rule as a backstop to the purge, and add a storage check to `/health/ready`.
 - When a Content-Security-Policy is added (S12), allow `worker-src 'self'` for `/pdfjs/pdf.worker.min.mjs`.
 - PdfPig reading order held on every S5 layout (tables, a two-column form, address blocks). It is still untested on multi-column flowing text and on PDFs from other producers (Word, OCR), since all synthetic files come from QuestPDF.

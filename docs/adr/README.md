@@ -13,3 +13,4 @@ Each record captures one significant decision: the context, the choice and its c
 | [0007](0007-synthetic-dataset-and-gold-labels.md) | Synthetic dataset and gold labels (QuestPDF, labels located in the extracted text) | Accepted |
 | [0008](0008-rule-detection-and-evaluation.md) | Rule detection, span mapping and the evaluation harness | Accepted |
 | [0009](0009-review-decisions-and-review-screen.md) | Review decisions, occurrence groups and the review screen | Accepted |
+| [0010](0010-manual-redactions-and-accessibility-testing.md) | Manual redactions, configurable shortcuts and accessibility testing | Accepted |
