@@ -5,6 +5,7 @@ using Redactor.Domain.Audit;
 using Redactor.Domain.Deadlines;
 using Redactor.Domain.Documents;
 using Redactor.Domain.Requests;
+using Redactor.Domain.Suggestions;
 
 namespace Redactor.Infrastructure.Persistence;
 
@@ -30,6 +31,14 @@ public sealed class RedactorDbContext(DbContextOptions<RedactorDbContext> option
     public DbSet<DocumentWord> DocumentWords => Set<DocumentWord>();
 
     public DbSet<ProcessingJob> ProcessingJobs => Set<ProcessingJob>();
+
+    public DbSet<SuggestionCategory> SuggestionCategories => Set<SuggestionCategory>();
+
+    public DbSet<DetectionRun> DetectionRuns => Set<DetectionRun>();
+
+    public DbSet<Suggestion> Suggestions => Set<Suggestion>();
+
+    public DbSet<SuggestionRegion> SuggestionRegions => Set<SuggestionRegion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -8,6 +8,7 @@ using Redactor.Application.Common;
 using Redactor.Application.Deadlines;
 using Redactor.Application.Documents;
 using Redactor.Application.Requests;
+using Redactor.Application.Suggestions;
 using Redactor.Infrastructure.Audit;
 using Redactor.Infrastructure.Common;
 using Redactor.Infrastructure.Deadlines;
@@ -15,6 +16,7 @@ using Redactor.Infrastructure.Documents;
 using Redactor.Infrastructure.Identity;
 using Redactor.Infrastructure.Persistence;
 using Redactor.Infrastructure.Requests;
+using Redactor.Infrastructure.Suggestions;
 
 namespace Redactor.Infrastructure;
 
@@ -46,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditReader, AuditReader>();
         services.AddScoped<IDeadlineService, DeadlineService>();
         services.AddScoped<IRecordsRequestService, RecordsRequestService>();
+        services.AddScoped<ISuggestionService, SuggestionService>();
 
         AddDocuments(services, configuration);
 

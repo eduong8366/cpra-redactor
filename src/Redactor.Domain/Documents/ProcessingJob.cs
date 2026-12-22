@@ -2,7 +2,7 @@ namespace Redactor.Domain.Documents;
 
 public enum ProcessingJobType
 {
-    /// <summary>Extract the canonical text and boxes. Detection joins this job from S6.</summary>
+    /// <summary>Extract the canonical text and boxes, then run the rule detectors.</summary>
     ExtractText = 0,
 }
 

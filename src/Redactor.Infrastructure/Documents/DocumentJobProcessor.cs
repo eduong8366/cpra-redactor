@@ -5,8 +5,11 @@ using Microsoft.Extensions.Options;
 using Redactor.Application.Audit;
 using Redactor.Application.Common;
 using Redactor.Application.Documents;
+using Redactor.Detection.Regions;
+using Redactor.Detection.Rules;
 using Redactor.Detection.Text;
 using Redactor.Domain.Documents;
+using Redactor.Domain.Suggestions;
 using Redactor.Infrastructure.Persistence;
 
 namespace Redactor.Infrastructure.Documents;
@@ -63,8 +66,10 @@ public sealed partial class DocumentJobProcessor(
         {
             var bytes = await ReadAsync(document.StorageKey, cancellationToken);
             var text = extractor.Extract(bytes);
-            await SaveExtractionAsync(job.Id, document.Id, text, cancellationToken);
+            var rules = RunRules(text);
+            await SaveExtractionAsync(job.Id, document.Id, text, rules, cancellationToken);
             LogExtracted(logger, document.Id, text.Pages.Count, text.Words.Count);
+            LogDetected(logger, document.Id, rules.Detections.Count, RuleEngine.Version);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -123,11 +128,23 @@ public sealed partial class DocumentJobProcessor(
         return buffer.ToArray();
     }
 
-    private async Task SaveExtractionAsync(long jobId, int documentId, CanonicalText text, CancellationToken cancellationToken)
+    /// <summary>Runs the rule detectors. Pure computation, done before the transaction opens.</summary>
+    private RulesOutcome RunRules(CanonicalText text)
+    {
+        var started = clock.UtcNow;
+        var input = new RuleInput(text);
+        var detections = RuleEngine.Detect(input);
+        var regions = detections.Select(d => RegionBuilder.Build(input.Layout, d.Segments)).ToList();
+        return new RulesOutcome(detections, regions, started, clock.UtcNow);
+    }
+
+    private async Task SaveExtractionAsync(long jobId, int documentId, CanonicalText text, RulesOutcome rules, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // A reprocessed document replaces whatever an earlier attempt stored.
+        // A reprocessed document replaces whatever an earlier attempt stored. Suggestions go before their runs.
+        await db.Suggestions.Where(s => s.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
+        await db.DetectionRuns.Where(r => r.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
         await db.DocumentWords.Where(w => w.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
         await db.DocumentPages.Where(p => p.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
         await db.DocumentTexts.Where(t => t.DocumentId == documentId).ExecuteDeleteAsync(cancellationToken);
@@ -160,6 +177,28 @@ public sealed partial class DocumentJobProcessor(
             Y1 = w.Box.Y1,
         }));
 
+        var run = DetectionRun.CompletedRules(documentId, RuleEngine.Version, rules.Detections.Count, rules.StartedAtUtc, rules.CompletedAtUtc);
+        db.DetectionRuns.Add(run);
+        await db.SaveChangesAsync(cancellationToken);
+
+        db.Suggestions.AddRange(rules.Detections.Select((d, i) => Suggestion.FromDetector(
+            documentId,
+            run.Id,
+            SuggestionSource.Rule,
+            d.Category,
+            d.Segments.Select(s => new TextSpan(s.Start, s.End)).ToList(),
+            d.DetectorId,
+            d.Reason,
+            d.Confidence,
+            rules.Regions[i].Select(r => new SuggestionRegion
+            {
+                PageNumber = r.PageNumber,
+                X0 = r.Box.X0,
+                Y0 = r.Box.Y0,
+                X1 = r.Box.X1,
+                Y1 = r.Box.Y1,
+            }))));
+
         var document = await db.Documents.FirstAsync(d => d.Id == documentId, cancellationToken);
         var job = await db.ProcessingJobs.FirstAsync(j => j.Id == jobId, cancellationToken);
         document.CompleteExtraction(text.Pages.Count, clock.UtcNow);
@@ -179,8 +218,34 @@ public sealed partial class DocumentJobProcessor(
             },
             cancellationToken);
 
+        // Counts per category only: the audit log never holds document text.
+        await auditLog.AppendAsync(
+            new AuditRecord(
+                AuditActions.DocumentDetected,
+                AuditEntityTypes.Document,
+                ToId(documentId),
+                document.RequestId,
+                documentId,
+                new
+                {
+                    kind = nameof(DetectionRunKind.Rules),
+                    version = RuleEngine.Version,
+                    suggestionCount = rules.Detections.Count,
+                    byCategory = rules.Detections.GroupBy(d => d.Category).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
+                })
+            {
+                ActorRole = AuditActors.System,
+            },
+            cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
     }
+
+    private sealed record RulesOutcome(
+        IReadOnlyList<DetectedSpan> Detections,
+        IReadOnlyList<IReadOnlyList<PageRegion>> Regions,
+        DateTime StartedAtUtc,
+        DateTime CompletedAtUtc);
 
     private async Task RecordFailureAsync(long jobId, int documentId, Exception ex, bool permanent, string reason, CancellationToken cancellationToken)
     {
@@ -239,6 +304,9 @@ public sealed partial class DocumentJobProcessor(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Extracted document {DocumentId}: {PageCount} pages, {WordCount} words.")]
     private static partial void LogExtracted(ILogger logger, int documentId, int pageCount, int wordCount);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Rules {RulesVersion} suggested {SuggestionCount} redactions in document {DocumentId}.")]
+    private static partial void LogDetected(ILogger logger, int documentId, int suggestionCount, string rulesVersion);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Processing document {DocumentId} failed on attempt {Attempt} ({ExceptionType}); it will be retried.")]
     private static partial void LogRetrying(ILogger logger, int documentId, int attempt, string exceptionType);

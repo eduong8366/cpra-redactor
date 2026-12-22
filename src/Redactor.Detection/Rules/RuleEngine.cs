@@ -26,10 +26,12 @@ public static class RuleEngine
     /// <summary>The categories at least one rule looks for. The others are left to the AI detector (S10).</summary>
     public static IReadOnlySet<string> CoveredCategories { get; } = Detectors.Select(d => d.Category).ToHashSet(StringComparer.Ordinal);
 
-    public static IReadOnlyList<DetectedSpan> Detect(CanonicalText text)
+    public static IReadOnlyList<DetectedSpan> Detect(CanonicalText text) => Detect(new RuleInput(text));
+
+    /// <summary>Detects over prepared input, whose layout the caller can reuse to build page regions.</summary>
+    public static IReadOnlyList<DetectedSpan> Detect(RuleInput input)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        var input = new RuleInput(text);
+        ArgumentNullException.ThrowIfNull(input);
         return SpanMerger.Merge(Detectors.SelectMany(d => d.Detect(input)));
     }
 }

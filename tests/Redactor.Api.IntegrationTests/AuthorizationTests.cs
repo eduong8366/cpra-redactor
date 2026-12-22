@@ -22,6 +22,7 @@ public sealed class AuthorizationTests(ApiFactory factory)
         { "DELETE", "/api/v1/deadlines/holidays/2027-01-18" },
         { "GET", "/api/v1/audit" },
         { "GET", "/api/v1/audit/verify-chain" },
+        { "GET", "/api/v1/documents/1/suggestions" },
         { "POST", "/api/v1/auth/logout" },
     };
 

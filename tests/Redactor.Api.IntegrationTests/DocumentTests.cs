@@ -11,21 +11,21 @@ namespace Redactor.Api.IntegrationTests;
 [Collection(ApiTestGroup.Name)]
 public sealed class DocumentTests(ApiFactory factory)
 {
-    private static async Task<int> CreateRequestAsync(TestApiClient client)
+    internal static async Task<int> CreateRequestAsync(TestApiClient client)
     {
         var response = await client.PostAsync("/api/v1/requests", new { description = $"Records {Guid.NewGuid():N}", receivedDate = "2027-01-15" });
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<RequestResponse>(TestApiClient.Json))!.Id;
     }
 
-    private static async Task<DocumentResponse> UploadAsync(TestApiClient client, int requestId, byte[] pdf, string fileName = "letter.pdf")
+    internal static async Task<DocumentResponse> UploadAsync(TestApiClient client, int requestId, byte[] pdf, string fileName = "letter.pdf")
     {
         var response = await client.PostFileAsync($"/api/v1/requests/{requestId}/documents", pdf, fileName);
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<DocumentResponse>(TestApiClient.Json))!;
     }
 
-    private static async Task<DocumentResponse> WaitForStatusAsync(TestApiClient client, int documentId, string status)
+    internal static async Task<DocumentResponse> WaitForStatusAsync(TestApiClient client, int documentId, string status)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (true)

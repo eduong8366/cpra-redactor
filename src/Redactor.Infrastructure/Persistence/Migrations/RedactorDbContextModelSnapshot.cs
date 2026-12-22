@@ -687,6 +687,239 @@ namespace Redactor.Infrastructure.Persistence.Migrations
                     b.ToTable("RecordsRequests", (string)null);
                 });
 
+            modelBuilder.Entity("Redactor.Domain.Suggestions.DetectionRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SuggestionCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.ToTable("DetectionRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.Suggestion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<int>("CharEnd")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CharStart")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("Confidence")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long?>("DetectionRunId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DetectorId")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Segments")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(400)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryCode");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("DetectionRunId");
+
+                    b.HasIndex("DocumentId", "CharStart");
+
+                    b.ToTable("Suggestions", (string)null);
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.SuggestionCategory", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Layer")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "SSN",
+                            DisplayName = "Social Security number",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "PHONE",
+                            DisplayName = "Personal phone number",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "EMAIL",
+                            DisplayName = "Personal email address",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "PERSON_NAME",
+                            DisplayName = "Name of a private person",
+                            Layer = "Llm"
+                        },
+                        new
+                        {
+                            Code = "HOME_ADDRESS",
+                            DisplayName = "Home or mailing address",
+                            Layer = "Llm"
+                        },
+                        new
+                        {
+                            Code = "DOB",
+                            DisplayName = "Date of birth",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "DL_NUMBER",
+                            DisplayName = "Driver's license number",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "FINANCIAL_ACCT",
+                            DisplayName = "Bank, routing or card number",
+                            Layer = "Both"
+                        },
+                        new
+                        {
+                            Code = "MEDICAL",
+                            DisplayName = "Medical information",
+                            Layer = "Llm"
+                        });
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.SuggestionRegion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("int");
+
+                    b.Property<long>("SuggestionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<double>("X0")
+                        .HasColumnType("float");
+
+                    b.Property<double>("X1")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Y0")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Y1")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SuggestionId");
+
+                    b.ToTable("SuggestionRegions", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -802,6 +1035,54 @@ namespace Redactor.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DeadlineRuleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.DetectionRun", b =>
+                {
+                    b.HasOne("Redactor.Domain.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.Suggestion", b =>
+                {
+                    b.HasOne("Redactor.Domain.Suggestions.SuggestionCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Redactor.Domain.Suggestions.DetectionRun", null)
+                        .WithMany()
+                        .HasForeignKey("DetectionRunId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Redactor.Domain.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.SuggestionRegion", b =>
+                {
+                    b.HasOne("Redactor.Domain.Suggestions.Suggestion", null)
+                        .WithMany("Regions")
+                        .HasForeignKey("SuggestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Redactor.Domain.Suggestions.Suggestion", b =>
+                {
+                    b.Navigation("Regions");
                 });
 #pragma warning restore 612, 618
         }
