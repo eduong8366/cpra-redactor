@@ -10,8 +10,8 @@ Each milestone ends with a working demo.
 | S3 | CPRA deadline engine (verify statute first) | ✅ Done |
 | S4 | Upload and text extraction with coordinates | ✅ Done |
 | S5 | Synthetic dataset generator and labels | ✅ Done |
-| S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | ⏭ Next |
-| S7 | Review screen | |
+| S6 | Rule detectors, span mapping, eval harness v0 (rules baseline) | ✅ Done |
+| S7 | Review screen | ⏭ Next |
 | S8 | Manual redactions and accessibility hardening | |
 | S9 | Approval workflow and true-redaction export with verification | |
 | S10 | LLM detector (local and fake providers) | |
@@ -70,14 +70,26 @@ Each milestone ends with a working demo.
 - Tests: 29 in `Redactor.SyntheticData.Tests` (locator rules, split, reproducibility, values well-formed, the committed dataset verifies and regenerates to the same hash). The regeneration test passes on the Linux CI runner too, so the files are identical across operating systems.
 - Browser check of the S4 pdf.js page view, carried over from S4: headless Edge (puppeteer-core, run from a scratch folder) signed in as Staff, uploaded `dev-010.pdf`, waited for processing and rendered pages 1 and 3 with no console errors or failed requests. The API log held ids and counts only.
 
-## S6 – next
-- Branch `s06-rules-eval`.
-- Rule detectors (SSN with validity, NANP phone, email, card with Luhn, CA driver's license, DOB with keyword context, routing with ABA, account numbers with context), `SpanLocator`, `RegionBuilder`, merge/dedupe.
-- Handle what S5 found: values made of several ranges (page furniture between them) and words broken inside table cells.
-- `tools/Redactor.Eval` over `data/synthetic/dev`: recall, precision and F2 per category and per tag, false positives on `sensitive: false` labels, character leak rate over `segments`, missed items, the dataset hash in every report. Write `docs/eval/rules-only-dev.md`. Do not run on `test` (reserved for S11).
+## S6 – done
+- Branch `s06-rules-eval`. [ADR 0008](adr/0008-rule-detection-and-evaluation.md).
+- `Redactor.Detection` (pure): eight rule detectors (SSN with issuable parts and a case-number exclusion, NANP phone, email, date of birth, CA driver's license, card with Luhn, routing with ABA, account number). Values without a check digit need a label, found before the value, to its left on the same row, or in the table column header (nearest digit-free line above).
+- `TextLayout`, `PageFurniture` and `TextView`: rules run over a body view without running headers and footers, and matches map back to segments, so a page-spanning value gets several ranges (S5 finding). Emails broken inside narrow table cells are rejoined when the layout shows a cell continuation (S5 finding).
+- `SpanMerger`, `RegionBuilder` (letter boxes, one rectangle per line), `SpanLocator` for S10 (normalized exact match, context for repeats, ignore case, fuzzy within 10%), `Scorer` (item and character level).
+- `tools/Redactor.Eval`: checks the dataset against the manifest, runs the application's extractor and rules, writes [rules-only-dev.md](eval/rules-only-dev.md) and `.json` (commit, rule set `rules-1`, dataset hash). `test` is refused without `--allow-test`.
+- **Baseline on dev**: rule categories recall 100%, precision 66.8%, F2 0.910, character leak 0%; all categories recall 40.9%, leak 60.6%. 140 of 399 released labels flagged, all office phone numbers (77) and staff or office emails (63); no SSN look-alike flagged. Tuned on dev (two fixes from its misses: a wrapped date under a column header, an email split as `example.co` / `m`), so optimistic.
+- App: the extraction job runs the rules and saves a `DetectionRun`, `Suggestions` (offsets and segments, no text) and `SuggestionRegions` in the same transaction, with a `document.detect` audit event holding counts per category. Migration `RuleSuggestions` (also a `Categories` lookup seeded from the detection codes). `GET /documents/{id}/suggestions` (Staff, no-store). The document page lists the suggestions (category, value read from the text by offset, pages, reason, confidence).
+- Smoke run against the local API with `dev-010.pdf`: 15 suggestions, rejoined emails, page-4 regions; the API log held ids and counts only.
+- Tests: 84 detection (rules, look-alikes, wrapped and broken values, furniture, regions, locator, scorer), 3 eval (a fresh dev run reproduces the committed summary; `test` refused), 112 API integration (4 new: suggestions point into the text, audit has counts only, 404, delete removes suggestions), 81 Vitest.
+
+## S7 – next
+- Branch `s07-review`.
+- Review screen: pdf.js canvas with an overlay drawn from `SuggestionRegions` (pattern and label per category, never color alone), a suggestion listbox with roving tabindex, Accept / Reject / Accept all occurrences, two-way sync between list, page and text view.
+- Decision endpoints on `Suggestion` (`RowVersion`, 409 handling, audited), live-region announcements and a progress indicator.
+- Documents processed before S6 have no suggestions; decide whether reprocessing a ready document should be allowed (it is Failed-only today).
+
 ## Open issues
 - Docker Desktop is not installed locally. Integration tests use LocalDB here and Testcontainers (`mssql/server:2022-latest`) in CI, where they have passed since S2. Docker is also needed for SQL Server 2025 (vector support) in v2.
-- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S4 were merged in PRs #1–#3; merge `s05-synthetic-data` once CI passes.
+- The repo is on GitHub at github.com/eduong8366/cpra-redactor (public). S1's only CI run failed in the Secret scan job, not because of a finding: gitleaks-action asked for the range `d9ec7f7^..7264ce4`, and the root commit has no parent. S2–S5 were merged in PRs #1–#4; merge `s06-rules-eval` once CI passes.
 - AB 1821: confirm the chaptered text on leginfo in a browser (business-day definition, chapter number, operative date, any transition rule, SB 1034 sunset) and update ADR 0005. If it differs, add a rule row by migration.
 - Changing the holiday table does not recalculate deadlines already stored on requests (by design, ADR 0005). Consider a Supervisor action to recalculate open requests if agencies need it.
 - There is no UI for the holiday calendar yet (API only). Add a small Supervisor page, possibly with S8.
@@ -94,4 +106,7 @@ Each milestone ends with a working demo.
 - PdfPig reading order held on every S5 layout (tables, a two-column form, address blocks). It is still untested on multi-column flowing text and on PDFs from other producers (Word, OCR), since all synthetic files come from QuestPDF.
 - Deleting a request is not possible, so documents never orphan; if request deletion is added, decide what happens to their documents (the FK is `Restrict`).
 - Changing a template rewrites all 100 PDFs (about 4.6 MB). Regenerate only when a template or the extractor changes, and record the new dataset hash in eval reports.
-- The local development database has one browser-check request with a synthetic upload (it purges after 7 days).
+- The local development database has two check requests with synthetic uploads (S5 browser check, S6 smoke run); the documents purge after 7 days.
+- Rules flag every phone number and email, so offices' numbers and staff emails are 140 of the dev false positives. An agency allow-list (own email domain, published numbers) would remove most of them; it is left out of the rules-only baseline on purpose (ADR 0008). Revisit after S11.
+- The rule heuristics (page furniture, cell continuation, column headers) are only tested on QuestPDF output. Try a few Word-exported and multi-column PDFs before S11.
+- Change `RuleEngine.Version` (now `rules-1`) whenever a rule changes after this merge, and rerun the eval in the same commit (a test enforces the summary).

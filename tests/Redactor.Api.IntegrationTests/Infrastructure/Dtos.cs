@@ -92,3 +92,25 @@ public sealed record DocumentPageResponse(int PageNumber, double Width, double H
 public sealed record DocumentWordResponse(int PageNumber, int LineIndex, int CharStart, int CharEnd, double X0, double Y0, double X1, double Y1);
 
 public sealed record ValidationProblemResponse(string Title, int Status, Dictionary<string, string[]> Errors);
+
+public sealed record SpanResponse(int Start, int End);
+
+public sealed record DetectionRunResponse(long Id, string Kind, string Version, DateTime StartedAtUtc, DateTime CompletedAtUtc, int SuggestionCount);
+
+public sealed record SuggestionRegionResponse(int PageNumber, double X0, double Y0, double X1, double Y1);
+
+public sealed record SuggestionResponse(
+    long Id,
+    string Category,
+    string CategoryName,
+    string Source,
+    string? DetectorId,
+    int CharStart,
+    int CharEnd,
+    IReadOnlyList<SpanResponse> Segments,
+    string Reason,
+    double? Confidence,
+    string Status,
+    IReadOnlyList<SuggestionRegionResponse> Regions);
+
+public sealed record SuggestionListResponse(int DocumentId, IReadOnlyList<DetectionRunResponse> Runs, IReadOnlyList<SuggestionResponse> Suggestions);

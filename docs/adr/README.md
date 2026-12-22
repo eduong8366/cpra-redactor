@@ -11,3 +11,4 @@ Each record captures one significant decision: the context, the choice and its c
 | [0005](0005-cpra-deadline-rules.md) | CPRA deadline rules (§7922.535, AB 1821 business days) | Accepted |
 | [0006](0006-canonical-text-and-document-processing.md) | Canonical text, document storage and the processing queue | Accepted |
 | [0007](0007-synthetic-dataset-and-gold-labels.md) | Synthetic dataset and gold labels (QuestPDF, labels located in the extracted text) | Accepted |
+| [0008](0008-rule-detection-and-evaluation.md) | Rule detection, span mapping and the evaluation harness | Accepted |

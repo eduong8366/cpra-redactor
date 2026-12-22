@@ -13,6 +13,7 @@ public static class AuditActions
     public const string HolidayRemoved = "holiday.remove";
     public const string DocumentUploaded = "document.upload";
     public const string DocumentExtracted = "document.extract";
+    public const string DocumentDetected = "document.detect";
     public const string DocumentProcessingFailed = "document.process_failed";
     public const string DocumentReprocessed = "document.reprocess";
     public const string DocumentDeleted = "document.delete";

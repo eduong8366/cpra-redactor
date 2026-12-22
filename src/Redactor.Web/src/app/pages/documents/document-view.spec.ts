@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { DocumentSummary, DocumentText } from '../../core/api-types';
+import { DocumentSummary, DocumentText, Suggestion, SuggestionList } from '../../core/api-types';
 import { AuthService } from '../../core/auth.service';
 import { DocumentView } from './document-view';
 import { PdfHandle, PdfRenderer } from './pdf-renderer';
@@ -47,6 +47,36 @@ const text: DocumentText = {
     y1: 1,
   })),
 };
+
+function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
+  return {
+    id: 1,
+    category: 'PHONE',
+    categoryName: 'Personal phone number',
+    source: 'Rule',
+    detectorId: 'rule:phone',
+    charStart: 20,
+    charEnd: 26,
+    segments: [{ start: 20, end: 26 }],
+    reason: 'Phone number format.',
+    confidence: 0.8,
+    status: 'Pending',
+    regions: [{ pageNumber: 1, x0: 10, y0: 10, x1: 40, y1: 20 }],
+    ...overrides,
+  };
+}
+
+function suggestionList(suggestions: Suggestion[] = []): SuggestionList {
+  const run = {
+    id: 1,
+    kind: 'Rules' as const,
+    version: 'rules-1',
+    startedAtUtc: '2027-01-20T17:00:04Z',
+    completedAtUtc: '2027-01-20T17:00:05Z',
+    suggestionCount: suggestions.length,
+  };
+  return { documentId: 11, runs: [run], suggestions };
+}
 
 describe('Document view', () => {
   let fixture: ComponentFixture<DocumentView>;
@@ -95,9 +125,10 @@ describe('Document view', () => {
     await fixture.whenStable();
   }
 
-  async function openReady(): Promise<void> {
+  async function openReady(list: SuggestionList = suggestionList()): Promise<void> {
     await openDocument();
     http.expectOne('/api/v1/documents/11/text').flush(text);
+    http.expectOne('/api/v1/documents/11/suggestions').flush(list);
     await fixture.whenStable();
   }
 
@@ -178,6 +209,7 @@ describe('Document view', () => {
 
     expect(status()).toBe('Text extracted: 3 pages.');
     http.expectOne('/api/v1/documents/11/text').flush(text);
+    http.expectOne('/api/v1/documents/11/suggestions').flush(suggestionList());
     await fixture.whenStable();
     expect(el().querySelectorAll('.text-page').length).toBe(3);
   });
@@ -187,6 +219,7 @@ describe('Document view', () => {
     await openDocument(
       summary({ status: 'Failed', failureReason: 'The PDF could not be read. It may be damaged.' }),
     );
+    http.expectNone('/api/v1/documents/11/suggestions');
     http.expectNone('/api/v1/documents/11/text');
     expect(el().textContent).toContain('The PDF could not be read. It may be damaged.');
 
@@ -200,6 +233,67 @@ describe('Document view', () => {
     expect(status()).toBe('permit letter.pdf queued for processing again.');
     expect(el().querySelector('.meta')!.textContent).toContain('Waiting to be processed');
     fixture.destroy();
+  });
+
+  it('lists the rule suggestions with their text, pages, reason and confidence', async () => {
+    await openReady(
+      suggestionList([
+        suggestion(),
+        suggestion({
+          id: 2,
+          category: 'SSN',
+          categoryName: 'Social Security number',
+          charStart: 20,
+          charEnd: 45,
+          segments: [
+            { start: 20, end: 26 },
+            { start: 41, end: 45 },
+          ],
+          reason: 'SSN format.',
+          confidence: 0.95,
+          regions: [
+            { pageNumber: 1, x0: 0, y0: 0, x1: 1, y1: 1 },
+            { pageNumber: 3, x0: 0, y0: 0, x1: 1, y1: 1 },
+          ],
+        }),
+      ]),
+    );
+
+    const section = el().querySelector('.suggestions')!;
+    expect(section.querySelector('h2')!.textContent).toBe('Suggested redactions');
+    expect(section.textContent).toContain('(rules-1)');
+    expect(section.querySelector('.result-summary')!.textContent).toBe(
+      '2 items: 1 Personal phone number, 1 Social Security number.',
+    );
+    const rows = Array.from(section.querySelectorAll('tbody tr')).map((r) =>
+      Array.from(r.querySelectorAll('td')).map((c) => c.textContent!.trim()),
+    );
+    expect(rows).toEqual([
+      ['1', 'Personal phone number', 'permit', '1', 'Phone number format.', '80%'],
+      ['2', 'Social Security number', 'permit … Page', '1–3', 'SSN format.', '95%'],
+    ]);
+  });
+
+  it('says when the rules found nothing, and that names are not checked', async () => {
+    await openReady();
+
+    const section = el().querySelector('.suggestions')!;
+    expect(section.textContent).toContain('The rules found nothing in this document.');
+    expect(section.textContent).toContain('do not find names');
+    expect(section.querySelector('table')).toBeNull();
+  });
+
+  it('reports a failure to load the suggestions', async () => {
+    await openDocument();
+    http.expectOne('/api/v1/documents/11/text').flush(text);
+    http
+      .expectOne('/api/v1/documents/11/suggestions')
+      .flush({ title: 'Error', status: 500 }, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    expect(el().querySelector('.suggestions [role="alert"]')!.textContent).toContain(
+      'The suggestions could not be loaded.',
+    );
   });
 
   it('does not offer deletion to staff', async () => {
