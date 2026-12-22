@@ -74,7 +74,13 @@ export interface ReviewRow {
   style: CategoryStyle;
 }
 
+/** Shown for a box drawn over a picture or a signature: it holds no text. */
+export const noTextValue = 'Box with no text (a picture or a signature)';
+
 export function suggestionValue(text: string, segments: TextSpan[]): string {
+  if (segments.length === 0) {
+    return noTextValue;
+  }
   return segments.map((s) => text.slice(s.start, s.end).replace(/\s+/g, ' ')).join(' … ');
 }
 
@@ -138,6 +144,8 @@ export function applyUpdates(suggestions: Suggestion[], updated: Suggestion[]): 
 /** A run of text on one line, either plain or part of a suggestion. */
 export interface TextPiece {
   text: string;
+  /** Offset of the piece in the document's text, so a selection can be mapped back to offsets. */
+  start: number;
   suggestionId: number | null;
   /** True on the piece where the suggestion starts, which carries its label and anchor. */
   first: boolean;
@@ -151,8 +159,9 @@ export interface TextPageView {
 }
 
 /**
- * The text by page and line, cut into pieces at suggestion boundaries. Overlapping suggestions are not
- * expected (the merger joins them); if they occur, the earlier one wins.
+ * The text by page and line, cut into pieces at suggestion boundaries. Where suggestions overlap (a
+ * manual redaction over a rule's, in another category), the earlier one holds the text and a suggestion
+ * covered entirely gets an empty piece, so its number tag still shows.
  */
 export function textPages(text: DocumentText, suggestions: Suggestion[]): TextPageView[] {
   const spans = suggestions
@@ -194,16 +203,28 @@ function linePieces(text: string, start: number, end: number, spans: MarkSpan[])
   const pieces: TextPiece[] = [];
   let at = start;
   for (const span of spans) {
-    if (span.end <= at || span.start >= end) {
+    if (span.start >= end || span.end <= start) {
+      continue;
+    }
+    if (span.end <= at) {
+      // Covered by an earlier suggestion on this line.
+      pieces.push({
+        text: '',
+        start: at,
+        suggestionId: span.id,
+        first: span.first,
+        last: span.last,
+      });
       continue;
     }
     const from = Math.max(span.start, at);
     const to = Math.min(span.end, end);
     if (from > at) {
-      pieces.push(plain(text.slice(at, from)));
+      pieces.push(plain(text, at, from));
     }
     pieces.push({
       text: text.slice(from, to),
+      start: from,
       suggestionId: span.id,
       first: span.first && from === span.start,
       last: span.last && to === span.end,
@@ -211,11 +232,86 @@ function linePieces(text: string, start: number, end: number, spans: MarkSpan[])
     at = to;
   }
   if (at < end || pieces.length === 0) {
-    pieces.push(plain(text.slice(at, end)));
+    pieces.push(plain(text, at, end));
   }
   return pieces;
 }
 
-function plain(text: string): TextPiece {
-  return { text, suggestionId: null, first: false, last: false };
+function plain(text: string, start: number, end: number): TextPiece {
+  return { text: text.slice(start, end), start, suggestionId: null, first: false, last: false };
+}
+
+/** Inserts new suggestions in text order (as the API lists them: by start, then id). */
+export function insertSuggestions(suggestions: Suggestion[], added: Suggestion[]): Suggestion[] {
+  const known = new Set(suggestions.map((s) => s.id));
+  return [...suggestions, ...added.filter((s) => !known.has(s.id))].sort(
+    (a, b) => a.charStart - b.charStart || a.id - b.id,
+  );
+}
+
+/** One place the searched text occurs, with a little context to tell the matches apart. */
+export interface TextMatch {
+  start: number;
+  end: number;
+  pageNumber: number;
+  before: string;
+  value: string;
+  after: string;
+}
+
+/** The most matches offered at once; the API takes at most 100 ranges per call. */
+export const maxMatches = 100;
+
+/**
+ * Where the query occurs in the text: case is ignored, any run of spaces in the query matches any run of
+ * whitespace, and a line break may fall inside a word. So a name that wraps onto the next line, or that
+ * a narrow table cell breaks after its hyphen ("Kowalski-" / "Nakamura"), is still found.
+ */
+export function findMatches(text: DocumentText, query: string, limit = maxMatches): TextMatch[] {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return [];
+  }
+  const pattern = new RegExp(
+    words.map((w) => [...w].map(escapeRegExp).join('\\n?')).join('\\s+'),
+    'giu',
+  );
+  const matches: TextMatch[] = [];
+  for (const m of text.text.matchAll(pattern)) {
+    const start = m.index;
+    const end = start + m[0].length;
+    matches.push({
+      start,
+      end,
+      pageNumber: pageOfOffset(text, start),
+      before: context(text.text.slice(Math.max(0, start - 30), start), 'before'),
+      value: m[0].replace(/-\n/g, '-').replace(/\s+/g, ' '),
+      after: context(text.text.slice(end, end + 30), 'after'),
+    });
+    if (matches.length >= limit) {
+      break;
+    }
+  }
+  return matches;
+}
+
+function escapeRegExp(c: string): string {
+  return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function context(piece: string, side: 'before' | 'after'): string {
+  // Stay on the match's own page and keep whole words where the cut allows.
+  const page = side === 'before' ? piece.split('\f').pop()! : piece.split('\f')[0];
+  return page.replace(/\s+/g, ' ');
+}
+
+/** The page an offset is on (the last page whose text starts at or before it). */
+export function pageOfOffset(text: DocumentText, offset: number): number {
+  let page = text.pages[0]?.pageNumber ?? 1;
+  for (const p of text.pages) {
+    if (p.charStart <= offset && p.charStart !== p.charEnd) {
+      page = p.pageNumber;
+    }
+  }
+  return page;
 }

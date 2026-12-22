@@ -67,6 +67,8 @@ cd src/Redactor.Web
 npm run lint && npm run test:ci  # frontend
 ```
 
+The Playwright and axe suite in `tests/Redactor.Web.E2E` starts the API with its own database and checks every page for WCAG 2.1 AA violations, the review flow with the keyboard only, reflow at 320 px and forced colors. See [docs/accessibility.md](docs/accessibility.md) for how to run it and for the manual NVDA script.
+
 API integration tests create a throwaway database for each test fixture. They use LocalDB on Windows, a Testcontainers SQL Server elsewhere (CI), or the server in `REDACTOR_TEST_SQL` (a connection string, or `container` to force Docker).
 
 ## License
@@ -122,3 +124,10 @@ The rules-only baseline on the `dev` split: in the categories the rules cover, r
 
 ## Review
 The document page is the review screen. Suggestions are listed in text order as a listbox: Tab reaches it once, the arrow keys, Home and End move, and A, R and U accept, reject or undo while it has focus (buttons do the same). After each decision the screen moves on to the next pending item and announces what is left ("Accepted item 3. 12 of 40 pending."). "Accept all occurrences" accepts the pending repeats of a value and leaves deliberate rejections alone. On the page images, every suggestion is drawn with a pattern and label for its category and an outline style and symbol for its status, never color alone. Selecting in the list, the text or the page selects in the others. Decisions use row versions (409 when someone else changed the suggestion first) and are audited without the values. See [ADR 0009](docs/adr/0009-review-decisions-and-review-screen.md).
+
+Reviewers add what the rules miss under **Add a redaction**: search for the text (case and line breaks ignored), tick the matches and choose a category. A mouse user can also select the text in the extracted text view. On the page images, **Draw a redaction box** covers a signature or a photo; the box is dragged with the mouse or moved and sized with the arrow keys. Manual redactions are accepted when added and can be removed. The single-key shortcuts can be turned off or remapped. See [ADR 0010](docs/adr/0010-manual-redactions-and-accessibility-testing.md).
+
+## Accessibility
+The target is WCAG 2.1 AA. axe runs on every page in CI with zero violations allowed. The keyboard shortcuts, the manual NVDA and keyboard test script and its results are in [docs/accessibility.md](docs/accessibility.md).
+
+Supervisors manage the holiday calendar that the deadline engine skips under **Holidays**.

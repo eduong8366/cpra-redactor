@@ -2,6 +2,10 @@ import { DocumentText, Suggestion } from '../../core/api-types';
 import {
   applyUpdates,
   categoryStyle,
+  findMatches,
+  insertSuggestions,
+  noTextValue,
+  pageOfOffset,
   nextPendingIndex,
   pageRange,
   pendingText,
@@ -81,19 +85,19 @@ describe('Review model', () => {
     expect(pages.map((p) => p.pageNumber)).toEqual([1, 2]);
     expect(pages[0].lines).toEqual([
       [
-        { text: 'Call ', suggestionId: null, first: false, last: false },
-        { text: '916-555-0123', suggestionId: 1, first: true, last: true },
-        { text: ' now.', suggestionId: null, first: false, last: false },
+        { text: 'Call ', start: 0, suggestionId: null, first: false, last: false },
+        { text: '916-555-0123', start: 5, suggestionId: 1, first: true, last: true },
+        { text: ' now.', start: 17, suggestionId: null, first: false, last: false },
       ],
       [
-        { text: 'SSN ', suggestionId: null, first: false, last: false },
-        { text: '123-45-', suggestionId: 2, first: true, last: false },
+        { text: 'SSN ', start: 23, suggestionId: null, first: false, last: false },
+        { text: '123-45-', start: 27, suggestionId: 2, first: true, last: false },
       ],
     ]);
     expect(pages[1].lines).toEqual([
       [
-        { text: '6789', suggestionId: 2, first: false, last: true },
-        { text: ' end', suggestionId: null, first: false, last: false },
+        { text: '6789', start: 35, suggestionId: 2, first: false, last: true },
+        { text: ' end', start: 39, suggestionId: null, first: false, last: false },
       ],
     ]);
   });
@@ -150,5 +154,75 @@ describe('Review model', () => {
       patternName: 'diagonal lines',
     });
     expect(pageRange([])).toBe('–');
+  });
+
+  it('gives a suggestion covered by an earlier one an empty piece, so its tag still shows', () => {
+    const sameAsPhone = suggestion(5, 5, 17, { category: 'FINANCIAL_ACCT' });
+
+    const line = textPages(text, [phone, sameAsPhone])[0].lines[0];
+
+    expect(line.map((p) => [p.text, p.suggestionId, p.first, p.last])).toEqual([
+      ['Call ', null, false, false],
+      ['916-555-0123', 1, true, true],
+      ['', 5, true, true],
+      [' now.', null, false, false],
+    ]);
+  });
+
+  it('describes a box that holds no text', () => {
+    expect(suggestionValue(body, [])).toBe(noTextValue);
+  });
+
+  it('finds text ignoring case and line breaks, with context and page', () => {
+    const doc: DocumentText = {
+      ...text,
+      text: 'Pat Jones called.\nAsk PAT\nJONES again.\fpat jones',
+      pages: [
+        { pageNumber: 1, width: 1, height: 1, rotation: 0, charStart: 0, charEnd: 38 },
+        { pageNumber: 2, width: 1, height: 1, rotation: 0, charStart: 39, charEnd: 48 },
+      ],
+    };
+
+    const matches = findMatches(doc, '  pat   jones ');
+
+    expect(matches.map((m) => [m.start, m.end, m.pageNumber, m.value])).toEqual([
+      [0, 9, 1, 'Pat Jones'],
+      [22, 31, 1, 'PAT JONES'],
+      [39, 48, 2, 'pat jones'],
+    ]);
+    expect(matches[1].before).toBe('Pat Jones called. Ask ');
+    expect(matches[1].after).toBe(' again.');
+    expect(matches[2].before).toBe('');
+    expect(findMatches(doc, '   ')).toEqual([]);
+    expect(findMatches(doc, 'a.b(c')).toEqual([]);
+    expect(findMatches(doc, 'jones', 2).length).toBe(2);
+  });
+
+  it('finds a word that a narrow table cell broke onto the next line', () => {
+    const doc: DocumentText = {
+      ...text,
+      text: 'Hana Kowalski-\nNakamura and hkowalski\nnakamura@mail.example',
+      pages: [{ pageNumber: 1, width: 1, height: 1, rotation: 0, charStart: 0, charEnd: 59 }],
+    };
+
+    expect(findMatches(doc, 'Hana Kowalski-Nakamura').map((m) => m.value)).toEqual([
+      'Hana Kowalski-Nakamura',
+    ]);
+    expect(findMatches(doc, 'hkowalskinakamura@mail.example').length).toBe(1);
+    // A space is not a line break inside a word.
+    expect(findMatches(doc, 'Kowal ski')).toEqual([]);
+  });
+
+  it('places an offset on its page, skipping pages without text', () => {
+    expect(pageOfOffset(text, 0)).toBe(1);
+    expect(pageOfOffset(text, 36)).toBe(2);
+  });
+
+  it('inserts new suggestions in text order without duplicates', () => {
+    const middle = suggestion(9, 20, 22);
+
+    const merged = insertSuggestions([phone, ssn], [middle, phone]);
+
+    expect(merged.map((s) => s.id)).toEqual([1, 9, 2]);
   });
 });

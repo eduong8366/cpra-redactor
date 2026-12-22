@@ -239,8 +239,33 @@ export interface SuggestionList {
 /** The suggestions a decision acted on, in their new state. */
 export interface SuggestionDecision {
   updated: Suggestion[];
-  /** Occurrences left rejected by "accept all occurrences". */
+  /** Occurrences left rejected by "accept all occurrences"; for a manual redaction, ranges already marked. */
   skipped: number;
   documentStatus: DocumentStatus;
   progress: ReviewProgress;
 }
+
+/** A category a reviewer can choose for a manual redaction. */
+export interface CategoryOption {
+  code: string;
+  displayName: string;
+}
+
+/** Offsets into the document's text, [start, end). */
+export interface TextRange {
+  start: number;
+  end: number;
+}
+
+/** A rectangle in PDF points, origin at the bottom left of the page, before rotation. */
+export interface PageArea {
+  pageNumber: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Either text ranges (one redaction per range) or one box on a page. */
+export type ManualRedaction =
+  { category: string; ranges: TextRange[] } | { category: string; area: PageArea };

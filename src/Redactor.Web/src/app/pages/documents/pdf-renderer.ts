@@ -16,6 +16,16 @@ export interface PageGeometry {
    * displayed. Fractions keep the overlay aligned when the canvas is scaled by CSS.
    */
   toFraction(x0: number, y0: number, x1: number, y1: number): PageFraction;
+  /** The reverse: a rectangle drawn on the displayed page, in PDF points (origin bottom left). */
+  toPoints(fraction: PageFraction): PdfRect;
+}
+
+/** PDF points, origin at the bottom left of the page, before rotation. */
+export interface PdfRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 /** An open PDF. Call destroy() when done to free the worker's memory. */
@@ -71,6 +81,22 @@ export class PdfRenderer {
               top: Math.min(ay, by) / base.height,
               width: Math.abs(bx - ax) / base.width,
               height: Math.abs(by - ay) / base.height,
+            };
+          },
+          toPoints(f) {
+            const [ax, ay] = base.convertToPdfPoint(f.left * base.width, f.top * base.height) as [
+              number,
+              number,
+            ];
+            const [bx, by] = base.convertToPdfPoint(
+              (f.left + f.width) * base.width,
+              (f.top + f.height) * base.height,
+            ) as [number, number];
+            return {
+              x0: Math.min(ax, bx),
+              y0: Math.min(ay, by),
+              x1: Math.max(ax, bx),
+              y1: Math.max(ay, by),
             };
           },
         };

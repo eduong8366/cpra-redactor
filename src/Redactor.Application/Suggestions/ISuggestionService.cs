@@ -23,7 +23,34 @@ public interface ISuggestionService
     /// Occurrences someone has rejected stay rejected and are counted as skipped. Audited.
     /// </summary>
     Task<Result<SuggestionDecisionDto>> AcceptAllOccurrencesAsync(long id, AcceptAllOccurrencesCommand command, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds redactions a reviewer marked by hand, accepted by that reviewer: one per text range, or one box
+    /// on a page. A range already marked in the same category is skipped (Updated holds the new ones, Skipped
+    /// counts the rest); Conflict when every range was already marked or the document is not open for review.
+    /// Audited.
+    /// </summary>
+    Task<Result<SuggestionDecisionDto>> AddManualAsync(int documentId, AddManualRedactionCommand command, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes a manual redaction (a detector's suggestion is rejected instead). Conflict when the token is
+    /// stale, the suggestion is not manual or the document is not open for review. Audited.
+    /// </summary>
+    Task<Result<SuggestionDecisionDto>> RemoveManualAsync(long id, string? rowVersion, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Either <paramref name="Ranges"/> (text selections) or <paramref name="Area"/> (a box on a page), not both.</summary>
+public sealed record AddManualRedactionCommand(string? Category, IReadOnlyList<TextRangeInput>? Ranges, PageAreaInput? Area)
+{
+    /// <summary>At most this many ranges in one call ("mark all 12 matches").</summary>
+    public const int MaxRanges = 100;
+}
+
+/// <summary>Offsets into the document's canonical text, <c>[Start, End)</c>.</summary>
+public sealed record TextRangeInput(int Start, int End);
+
+/// <summary>A rectangle in PDF points, origin at the bottom left of the page, before rotation.</summary>
+public sealed record PageAreaInput(int PageNumber, double X0, double Y0, double X1, double Y1);
 
 /// <param name="RowVersion">Base64 concurrency token from the last read.</param>
 public sealed record DecideSuggestionCommand(SuggestionStatus Status, string RowVersion);
@@ -80,3 +107,5 @@ public sealed record SuggestionDto(
 
 /// <summary>PDF points, origin at the bottom left of the page, before rotation.</summary>
 public sealed record SuggestionRegionDto(int PageNumber, double X0, double Y0, double X1, double Y1);
+
+public sealed record CategoryDto(string Code, string DisplayName);

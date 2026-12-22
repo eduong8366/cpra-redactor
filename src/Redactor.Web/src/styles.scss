@@ -297,7 +297,10 @@ h3 {
   font-weight: 600;
 }
 
+// Positioned, so visually hidden text in a wide table (position: absolute) scrolls with the table
+// instead of widening the page at 320 px (WCAG 1.4.10).
 .table-scroll {
+  position: relative;
   overflow-x: auto;
   margin-bottom: 1rem;
 }
@@ -955,4 +958,213 @@ h3 {
     rgb(92 66 0 / 50%) 0 5px,
     rgb(92 66 0 / 10%) 5px 12px
   );
+}
+
+// --- Manual redactions ---------------------------------------------------------------------------
+.manual-panel {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+
+  h3 {
+    margin-top: 0;
+  }
+
+  input[type='search'] {
+    font: inherit;
+    width: 100%;
+    padding: 0.5rem;
+    border: 2px solid var(--color-border);
+    border-radius: 2px;
+  }
+}
+
+.manual-matches {
+  margin: 0 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+
+  legend {
+    font-weight: 600;
+    padding: 0 0.25rem;
+  }
+
+  .actions {
+    margin: 0 0 0.5rem;
+  }
+}
+
+.manual-match-list {
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.25rem 0;
+  }
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  label {
+    overflow-wrap: anywhere;
+  }
+}
+
+.manual-match__context {
+  color: var(--color-muted);
+}
+
+.manual-match__value {
+  padding: 0 0.125rem;
+  outline: 2px solid var(--color-text);
+}
+
+.key-settings {
+  margin: 0 0 0.75rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+
+  form {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+  }
+}
+
+.checkbox-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 1rem;
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.key-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+
+  .field input {
+    width: 3.5rem;
+    text-align: center;
+    text-transform: uppercase;
+  }
+}
+
+.draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0 0 0.75rem;
+
+  .hint {
+    flex: 1 1 16rem;
+    margin: 0;
+  }
+}
+
+.page-stage--drawing canvas {
+  outline: 3px dashed var(--color-header-bg);
+}
+
+.draw-surface {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+// The box being drawn: a thick double border and a white halo, visible on any page content.
+.draft-box {
+  position: absolute;
+  border: 3px double #1b1b1b;
+  box-shadow: 0 0 0 2px #fff;
+  background: rgb(26 68 128 / 0.15);
+  pointer-events: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+.draw-form {
+  max-width: 40rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 2px solid var(--color-header-bg);
+  border-radius: 4px;
+
+  h3 {
+    margin-top: 0;
+  }
+}
+
+// --- Windows high contrast (forced colors) -------------------------------------------------------
+// The pattern fills and the selection ring are backgrounds and shadows, which forced colors remove.
+// Outlines, labels and symbols stay, so each mark keeps its number, category, decision and selection.
+@media (forced-colors: active) {
+  .overlay-box {
+    outline-color: CanvasText;
+
+    &--selected {
+      outline: 4px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+
+  .overlay-label,
+  .mark-tag,
+  .category-tag,
+  .status-tag {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+
+  .overlay-label--selected,
+  .mark-tag--selected {
+    outline: 2px solid Highlight;
+  }
+
+  .text-mark {
+    outline-color: CanvasText;
+  }
+
+  .text-mark--selected {
+    outline: 3px solid Highlight;
+  }
+
+  .review-item--selected {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .draft-box {
+    border-color: Highlight;
+  }
+
+  .page-stage--drawing canvas {
+    outline-color: Highlight;
+  }
 }

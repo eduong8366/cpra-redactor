@@ -128,6 +128,8 @@ ipch/
 
 # Visual Studio Trace Files
 *.e2e
+# The Playwright project matches the pattern above by name; keep it tracked.
+!/tests/Redactor.Web.E2E/
 
 # TFS 2012 Local Workspace
 $tf/

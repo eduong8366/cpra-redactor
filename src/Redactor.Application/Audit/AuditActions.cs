@@ -20,6 +20,8 @@ public static class AuditActions
     public const string DocumentPurged = "document.purge";
     public const string SuggestionDecided = "suggestion.decide";
     public const string SuggestionAcceptedAll = "suggestion.accept_all";
+    public const string SuggestionAddedManually = "suggestion.add_manual";
+    public const string SuggestionRemovedManually = "suggestion.remove_manual";
 }
 
 /// <summary>The actor role recorded for work done by the background worker rather than a signed-in user.</summary>

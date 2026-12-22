@@ -126,15 +126,19 @@
                 <p class="hint" id="review-keys">
                   In the list, the arrow keys, Home and End move between suggestions.
                   @if (canReview()) {
-                    Press A to accept, R to reject or U to undo a decision.
+                    {{ keysSentence() }}
                   }
                 </p>
+                @if (canReview()) {
+                  <app-review-key-settings />
+                }
                 <app-suggestion-listbox
                   [rows]="rows()"
                   [(selected)]="selectedId"
                   labelledBy="review-heading"
                   describedBy="review-keys"
                   [actionsEnabled]="canReview()"
+                  [keys]="reviewKeys.keyMap()"
                   (action)="onListAction($event)"
                 />
 
@@ -153,7 +157,13 @@
                         <dd>{{ row.pageText }}</dd>
                       </div>
                       <div>
-                        <dt>Why it was flagged</dt>
+                        <dt>
+                          {{
+                            row.suggestion.source === 'Manual'
+                              ? 'How it was added'
+                              : 'Why it was flagged'
+                          }}
+                        </dt>
                         <dd>{{ row.suggestion.reason }}</dd>
                       </div>
                       <div>
@@ -222,6 +232,17 @@
                             Undo decision
                           </button>
                         }
+                        @if (row.suggestion.source === 'Manual') {
+                          <button
+                            type="button"
+                            class="button button--link"
+                            aria-describedby="review-detail-heading"
+                            [attr.aria-disabled]="deciding() ? 'true' : null"
+                            (click)="removeManual(row.id)"
+                          >
+                            Remove this redaction
+                          </button>
+                        }
                       </div>
                     }
                   </section>
@@ -231,6 +252,19 @@
                   </p>
                 }
               }
+            }
+            @if (canReview() && text(); as t) {
+              @if (manualError(); as message) {
+                <p class="callout callout--error" role="alert">{{ message }}</p>
+              }
+              <app-manual-redaction
+                [text]="t"
+                [categories]="categories()"
+                [selection]="textSelection()"
+                [marked]="markedRanges()"
+                [busy]="addingManual()"
+                (add)="addManualText($event)"
+              />
             }
           }
           @case ('error') {
@@ -283,6 +317,10 @@
                   {{ wordCount() }} words on {{ pages().length }}
                   {{ pages().length === 1 ? 'page' : 'pages' }}. Suggestions are outlined and
                   numbered; the number links to the suggestion in the list.
+                  @if (canReview()) {
+                    To redact text the rules missed, select it here and press “Use the selected
+                    text” under Add a redaction, or search for it there.
+                  }
                 </p>
                 @for (p of pages(); track p.pageNumber) {
                   <section class="text-page" [attr.aria-labelledby]="'text-page-' + p.pageNumber">
@@ -290,12 +328,15 @@
                     @if (p.lines.length === 0) {
                       <p class="hint">This page has no text.</p>
                     } @else {
-                      <div class="text-lines">
+                      <div class="text-lines" #textLines>
                         @for (line of p.lines; track $index) {
                           <p>
                             @for (piece of line; track $index) {
                               @if (piece.suggestionId === null) {
-                                <span [textContent]="piece.text"></span>
+                                <span
+                                  [attr.data-start]="piece.start"
+                                  [textContent]="piece.text"
+                                ></span>
                               } @else {
                                 @let mark = rowById().get(piece.suggestionId)!;
                                 <mark
@@ -303,6 +344,7 @@
                                   [class]="'text-mark--' + mark.suggestion.status"
                                   [class.text-mark--selected]="mark.id === selectedId()"
                                   [attr.id]="piece.first ? 'mark-' + mark.id : null"
+                                  [attr.data-start]="piece.start"
                                   [textContent]="piece.text"
                                 ></mark>
                                 @if (piece.last) {
@@ -369,8 +411,26 @@
                     Next page
                   </button>
                 </div>
+                @if (canReview()) {
+                  <div class="draw-controls">
+                    <button
+                      id="draw-toggle"
+                      type="button"
+                      class="button button--secondary"
+                      [attr.aria-pressed]="drawing() ? 'true' : 'false'"
+                      aria-describedby="draw-help"
+                      (click)="toggleDrawing()"
+                    >
+                      Draw a redaction box
+                    </button>
+                    <p class="hint" id="draw-help">
+                      For a picture, a signature or anything the text view does not show. Drag on
+                      the page, or move the box with the keyboard.
+                    </p>
+                  </div>
+                }
                 <div class="page-canvas">
-                  <div class="page-stage">
+                  <div class="page-stage" [class.page-stage--drawing]="drawing()">
                     <canvas #canvas role="img" [attr.aria-label]="canvasLabel()"></canvas>
                     <!-- Mouse shortcut only: the list above is the keyboard and screen reader path. -->
                     <div class="page-overlay" aria-hidden="true">
@@ -395,15 +455,96 @@
                         <span
                           class="overlay-label"
                           [class.overlay-label--selected]="mark.selected"
-                          [style.left.%]="percent(mark.boxes[0].left)"
+                          [style.left.%]="mark.labelAtEnd ? null : percent(mark.boxes[0].left)"
+                          [style.right.%]="
+                            mark.labelAtEnd
+                              ? percent(1 - mark.boxes[0].left - mark.boxes[0].width)
+                              : null
+                          "
                           [style.top.%]="percent(mark.boxes[0].top)"
                           >{{ mark.number }} {{ mark.style.label }}
                           {{ statusSymbols[mark.status] }}</span
                         >
                       }
                     </div>
+                    @if (drawing()) {
+                      <!-- Mouse drawing surface; the box below is the keyboard path. -->
+                      <div
+                        class="draw-surface"
+                        aria-hidden="true"
+                        (pointerdown)="startDraw($event)"
+                        (pointermove)="moveDraw($event)"
+                        (pointerup)="endDraw($event)"
+                      ></div>
+                      @if (draft(); as box) {
+                        <div
+                          id="draft-box"
+                          class="draft-box"
+                          tabindex="0"
+                          role="application"
+                          aria-roledescription="redaction box"
+                          aria-label="New redaction box"
+                          aria-describedby="draft-position draw-keys"
+                          [style.left.%]="percent(box.left)"
+                          [style.top.%]="percent(box.top)"
+                          [style.width.%]="percent(box.width)"
+                          [style.height.%]="percent(box.height)"
+                          (keydown)="onDraftKey($event)"
+                        ></div>
+                      }
+                    }
                   </div>
                 </div>
+                @if (drawing()) {
+                  <section class="draw-form" aria-labelledby="draw-heading">
+                    <h3 id="draw-heading">New redaction box</h3>
+                    <p id="draft-position">{{ draftText() }}</p>
+                    <p class="hint" id="draw-keys">
+                      With the box focused, the arrow keys move it and Shift with an arrow key
+                      changes its size, in steps of 1% of the page. Enter adds it; Escape cancels.
+                    </p>
+                    <p class="visually-hidden" aria-live="polite">{{ draftAnnouncement() }}</p>
+                    <div class="field" [class.field--error]="drawError()">
+                      <label for="draw-category">Category</label>
+                      @if (drawError(); as message) {
+                        <p class="field-error" id="draw-category-error">
+                          <span class="visually-hidden">Error:</span> {{ message }}
+                        </p>
+                      }
+                      <select
+                        id="draw-category"
+                        [value]="drawCategory()"
+                        [attr.aria-invalid]="drawError() ? 'true' : null"
+                        [attr.aria-describedby]="drawError() ? 'draw-category-error' : null"
+                        (change)="onDrawCategory($event)"
+                      >
+                        <option value="">Choose a category</option>
+                        @for (c of categories(); track c.code) {
+                          <option [value]="c.code" [selected]="c.code === drawCategory()">
+                            {{ c.displayName }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="button"
+                        [attr.aria-disabled]="addingManual() ? 'true' : null"
+                        (click)="addDrawnBox()"
+                      >
+                        {{ addingManual() ? 'Adding…' : 'Add the box' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="cancelDrawing()"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </section>
+                }
                 @if (legend().length > 0) {
                   <div class="overlay-legend">
                     <h3>Key to the marks on this page</h3>

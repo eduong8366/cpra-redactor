@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  CategoryOption,
   DocumentStatus,
+  ManualRedaction,
   DocumentSummary,
   DocumentText,
   SuggestionDecision,
@@ -91,6 +93,23 @@ export class DocumentsService {
       `/api/v1/suggestions/${suggestionId}/accept-all-occurrences`,
       { rowVersion },
     );
+  }
+
+  /** Categories for the manual redaction picker. */
+  categories(): Observable<CategoryOption[]> {
+    return this.http.get<CategoryOption[]>('/api/v1/categories');
+  }
+
+  /** Adds redactions marked by hand; they come back accepted. Ranges already marked are skipped. */
+  addManual(documentId: number, body: ManualRedaction): Observable<SuggestionDecision> {
+    return this.http.post<SuggestionDecision>(`/api/v1/documents/${documentId}/suggestions`, body);
+  }
+
+  /** Removes a manual redaction. */
+  removeManual(suggestionId: number, rowVersion: string): Observable<SuggestionDecision> {
+    return this.http.delete<SuggestionDecision>(`/api/v1/suggestions/${suggestionId}`, {
+      params: { rowVersion },
+    });
   }
 
   /** The original PDF, for pdf.js. */
