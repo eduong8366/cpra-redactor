@@ -45,25 +45,33 @@ internal static class EvalRunner
 
 internal static class Git
 {
-    /// <summary>The commit checked out and whether there are uncommitted changes; "unknown" outside a repository.</summary>
+    /// <summary>The commit checked out and whether there are uncommitted changes outside docs/; "unknown" outside a repository.</summary>
     public static (string Commit, bool Dirty) Head(string repositoryRoot)
     {
-        var commit = RunGit(repositoryRoot, "rev-parse HEAD")?.Trim();
-        var status = RunGit(repositoryRoot, "status --porcelain");
+        var commit = RunGit(repositoryRoot, "rev-parse", "HEAD")?.Trim();
+
+        // Reports are written to docs/, so they do not count as changes to the code that produced them.
+        var status = RunGit(repositoryRoot, "status", "--porcelain", "--", ".", ":(exclude)docs");
         return (string.IsNullOrEmpty(commit) ? "unknown" : commit, !string.IsNullOrWhiteSpace(status));
     }
 
-    private static string? RunGit(string directory, string arguments)
+    private static string? RunGit(string directory, params string[] arguments)
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            var start = new ProcessStartInfo("git")
             {
                 WorkingDirectory = directory,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
-            });
+            };
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(start);
             if (process is null)
             {
                 return null;
