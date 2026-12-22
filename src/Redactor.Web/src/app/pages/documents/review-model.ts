@@ -263,8 +263,9 @@ export interface TextMatch {
 export const maxMatches = 100;
 
 /**
- * Where the query occurs in the text: case is ignored and any run of spaces in the query matches any
- * run of whitespace, so a name that wraps onto the next line is still found.
+ * Where the query occurs in the text: case is ignored, any run of spaces in the query matches any run of
+ * whitespace, and a line break may fall inside a word. So a name that wraps onto the next line, or that
+ * a narrow table cell breaks after its hyphen ("Kowalski-" / "Nakamura"), is still found.
  */
 export function findMatches(text: DocumentText, query: string, limit = maxMatches): TextMatch[] {
   const words = query.trim().split(/\s+/).filter(Boolean);
@@ -272,7 +273,7 @@ export function findMatches(text: DocumentText, query: string, limit = maxMatche
     return [];
   }
   const pattern = new RegExp(
-    words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'),
+    words.map((w) => [...w].map(escapeRegExp).join('\\n?')).join('\\s+'),
     'giu',
   );
   const matches: TextMatch[] = [];
@@ -284,7 +285,7 @@ export function findMatches(text: DocumentText, query: string, limit = maxMatche
       end,
       pageNumber: pageOfOffset(text, start),
       before: context(text.text.slice(Math.max(0, start - 30), start), 'before'),
-      value: m[0].replace(/\s+/g, ' '),
+      value: m[0].replace(/-\n/g, '-').replace(/\s+/g, ' '),
       after: context(text.text.slice(end, end + 30), 'after'),
     });
     if (matches.length >= limit) {
@@ -292,6 +293,10 @@ export function findMatches(text: DocumentText, query: string, limit = maxMatche
     }
   }
   return matches;
+}
+
+function escapeRegExp(c: string): string {
+  return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function context(piece: string, side: 'before' | 'after'): string {

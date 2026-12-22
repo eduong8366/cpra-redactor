@@ -198,6 +198,21 @@ describe('Review model', () => {
     expect(findMatches(doc, 'jones', 2).length).toBe(2);
   });
 
+  it('finds a word that a narrow table cell broke onto the next line', () => {
+    const doc: DocumentText = {
+      ...text,
+      text: 'Hana Kowalski-\nNakamura and hkowalski\nnakamura@mail.example',
+      pages: [{ pageNumber: 1, width: 1, height: 1, rotation: 0, charStart: 0, charEnd: 59 }],
+    };
+
+    expect(findMatches(doc, 'Hana Kowalski-Nakamura').map((m) => m.value)).toEqual([
+      'Hana Kowalski-Nakamura',
+    ]);
+    expect(findMatches(doc, 'hkowalskinakamura@mail.example').length).toBe(1);
+    // A space is not a line break inside a word.
+    expect(findMatches(doc, 'Kowal ski')).toEqual([]);
+  });
+
   it('places an offset on its page, skipping pages without text', () => {
     expect(pageOfOffset(text, 0)).toBe(1);
     expect(pageOfOffset(text, 36)).toBe(2);
